@@ -478,6 +478,7 @@ if (typeof document !== 'undefined') {
     el('source-branch').disabled = busy || !linkedSource;
     el('database').disabled = busy || (!databases.length && !file?.autoCreate);
     el('auto-create').disabled = busy || !ready || !currentWorkspaceId;
+    el('open-settings').disabled = busy || !ready || !currentWorkspaceId;
     el('database-template').disabled = busy || !ready || !currentWorkspaceId || !settings.autoCreate;
     el('refresh-databases').disabled = busy || !ready || !el('connection').value;
     el('refresh-detected').disabled = busy || !ready || !el('connection').value;
@@ -641,6 +642,8 @@ if (typeof document !== 'undefined') {
     return '';
   }
   function renderSettings() {
+    const connection = el('connection');
+    el('settings-connection').textContent = connection.options[connection.selectedIndex]?.textContent || '';
     el('auto-create').checked = settings.autoCreate;
     el('database-template').value = settings.template;
     el('auto-create-options').hidden = !settings.autoCreate;
@@ -926,6 +929,12 @@ if (typeof document !== 'undefined') {
   document.addEventListener('click', event => { if (!event.target.closest('.source-actions')) closeSourceMenu(); });
   document.addEventListener('focusin', event => { if (!event.target.closest('.source-actions')) closeSourceMenu(); });
   el('dialog-close').addEventListener('click', () => el('connection-dialog').close());
+  el('open-settings').addEventListener('click', () => {
+    closeChoice(); closeConnectionMenu(); closeSourceMenu(); renderSettings();
+    el('settings-dialog').showModal();
+  });
+  el('close-settings').addEventListener('click', () => el('settings-dialog').close());
+  el('done-settings').addEventListener('click', () => el('settings-dialog').close());
   el('dialog-retry').addEventListener('click', async () => { el('connection-dialog').close(); await loadDatabases(); });
   el('connection').addEventListener('change', activateWorkspace);
   el('auto-create').addEventListener('change', changeSettings);

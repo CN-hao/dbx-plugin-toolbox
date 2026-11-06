@@ -52,18 +52,23 @@ h2 { font-size: 13px; font-weight: 600; }
 .setup > * { flex-shrink: 0; }
 #folder-source { flex: 1 1 auto; min-height: 120px; display: flex; flex-direction: column; overflow: hidden; }
 #folder-source > .field-label, #batch-hint { flex-shrink: 0; }
-.panel-heading { margin: 0 0 21px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.connection-tools { display: flex; align-items: center; gap: 3px; }
+.connection-tools .summary { margin-right: 5px; font-size: 11px; }
 .field { margin-bottom: 19px; min-width: 0; }
 .field-label { min-height: 25px; justify-content: space-between; color: var(--color-foreground, #20242b); font-size: 12px; font-weight: 500; margin-bottom: 4px; }
-.source-actions { position: relative; display: inline-block; margin-top: 8px; }
+.source-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.source-actions { position: relative; display: inline-block; flex: none; }
 .workspace-empty { padding: 14px 0 0; font-size: 12px; color: var(--color-muted-foreground, #697481); }
-.linked-source { display: flex; align-items: center; gap: 4px; margin-top: 9px; min-width: 0; color: var(--color-muted-foreground, #697481); font-size: 12px; }
+.linked-source { flex: 1; display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--color-muted-foreground, #697481); font-size: 12px; }
 .linked-source > span { flex: 1; min-width: 0; }
 .linked-source > button { flex: none; }
-.linked-source .branch-trigger { flex: 0 1 auto; width: auto; max-width: 190px; min-width: 60px; height: 28px; padding: 0 3px; border-color: transparent; color: var(--color-primary, #2879ca); background: transparent; }
+.linked-source .branch-trigger { flex: 0 1 auto; width: auto; max-width: 120px; min-width: 40px; height: 28px; padding: 0 3px; border-color: transparent; color: var(--color-primary, #2879ca); background: transparent; }
 .linked-source .branch-trigger:hover { background: var(--color-muted, #eef1f4); }
-.workspace-settings { border-bottom: 1px solid var(--color-border, #dce1e5); padding-bottom: 14px; }
-.workspace-settings summary { cursor: pointer; font-size: 12px; font-weight: 500; }
+.settings-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.settings-dialog { max-height: calc(100dvh - 32px); overflow: auto; }
+.settings-dialog .field-hint { margin: 6px 0 0; font-size: 12px; }
+.settings-dialog .setting-toggle { margin-top: 22px; margin-bottom: 16px; }
+.settings-actions { margin-top: 22px; }
 .setting-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; margin-bottom: 10px; font-size: 12px; }
 .setting-toggle input { appearance: none; flex: none; width: 28px; height: 16px; margin: 0; padding: 2px; border-radius: 8px; background: var(--color-muted-foreground, #697481); cursor: pointer; }
 .setting-toggle input::before { content: ''; display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--color-primary-foreground, #fff); }
@@ -206,9 +211,8 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
     </header>
     <main class="workspace">
       <aside class="setup" aria-label="对比设置">
-        <div class="panel-heading"><h2>连接工作区</h2><span id="workspace-save-state" class="summary" role="status" aria-live="polite"></span></div>
         <div class="field">
-          <div class="field-label"><label id="connection-field-label" for="connection-picker">数据库连接</label><button id="refresh" class="icon-button" type="button" title="刷新连接" aria-label="刷新连接"><svg
+          <div class="field-label"><label id="connection-field-label" for="connection-picker">数据库连接</label><div class="connection-tools"><span id="workspace-save-state" class="summary" role="status" aria-live="polite"></span><button id="refresh" class="icon-button" type="button" title="刷新连接" aria-label="刷新连接"><svg
   class="lucide lucide-refresh-cw"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -224,7 +228,21 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
   <path d="M21 3v5h-5" />
   <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
   <path d="M8 16H3v5" />
-</svg></button></div>
+</svg></button><button id="open-settings" class="icon-button" type="button" title="工作区设置" aria-label="工作区设置" aria-haspopup="dialog" disabled><svg
+  class="lucide lucide-settings"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+  <circle cx="12" cy="12" r="3" />
+</svg></button></div></div>
           <div class="connection-control">
             <select id="connection" tabindex="-1" hidden><option value="">正在读取连接...</option></select>
             <button id="connection-picker" class="connection-picker" type="button" role="combobox" aria-labelledby="connection-field-label connection-label" aria-controls="connection-menu" aria-haspopup="listbox" aria-expanded="false"><span id="connection-label" class="connection-name">正在读取连接...</span><span id="connection-selected-dot" class="connection-dot" aria-label="已连接" hidden></span><svg
@@ -245,16 +263,6 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
           </div>
           <p id="connection-hint" class="field-hint">选择 DBX 中的 MySQL 连接</p>
         </div>
-        <details class="workspace-settings field">
-          <summary>工作区设置</summary>
-          <label class="setting-toggle" for="auto-create"><span>未绑定文件自动建库</span><input id="auto-create" type="checkbox" role="switch" disabled></label>
-          <div id="auto-create-options" hidden>
-            <div class="field-label"><label for="database-template" title="{fileName} 替换为 SQL 文件名，不含 .sql；不含占位符时使用固定库名。">库名模板</label></div>
-            <input id="database-template" class="text-input" type="text" value="{fileName}" placeholder="{fileName}" autocomplete="off" spellcheck="false" disabled>
-            <p id="database-template-preview" class="field-hint"></p>
-            <p id="database-template-error" class="mapping-error" role="status" hidden></p>
-          </div>
-        </details>
         <div class="field source-field">
           <div class="field-label"><span>SQL 文件</span></div>
           <div id="source-summary" class="file-control" hidden><span class="file-icon"><svg
@@ -291,7 +299,7 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
   <path d="M3 6h18" />
   <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
 </svg></button></div>
-          <div class="source-actions">
+          <div class="source-row"><div class="source-actions">
             <button id="source-picker" class="btn btn-secondary" type="button" aria-haspopup="menu" aria-controls="source-menu" aria-expanded="false" disabled><svg
   class="lucide lucide-file-up"
   xmlns="http://www.w3.org/2000/svg"
@@ -360,7 +368,6 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
 </svg><span>关联本地目录</span></button>
             </div>
           </div>
-          <p id="workspace-empty" class="workspace-empty">尚未添加 SQL 文件</p>
           <div id="linked-source" class="linked-source" hidden><span id="linked-source-path" class="mapping-name"></span><select id="source-branch" class="source-branch" aria-label="SQL 读取分支" title="切换 SQL 读取分支，不切换本地仓库" hidden></select><button id="refresh-source" class="icon-button" type="button" title="刷新 SQL 和分支列表" aria-label="刷新 SQL 和分支列表"><svg
   class="lucide lucide-refresh-cw"
   xmlns="http://www.w3.org/2000/svg"
@@ -377,7 +384,8 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
   <path d="M21 3v5h-5" />
   <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
   <path d="M8 16H3v5" />
-</svg></button></div>
+</svg></button></div></div>
+          <p id="workspace-empty" class="workspace-empty">尚未添加 SQL 文件</p>
         </div>
         <div id="folder-source" class="field" hidden>
           <div class="field-label"><span>数据库映射</span><button id="refresh-detected" class="icon-button" type="button" title="刷新数据库" aria-label="刷新数据库"><svg
@@ -514,6 +522,31 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
 </svg></span><h2 id="dialog-title">连接尚未打开</h2></div>
     <p id="dialog-description">请先在 DBX 的连接列表中双击该连接，连接成功后返回这里重试。</p>
     <div class="dialog-actions"><button id="dialog-close" class="btn btn-secondary" type="button">知道了</button><button id="dialog-retry" class="btn btn-primary" type="button">重试</button></div>
+  </dialog>
+  <dialog id="settings-dialog" class="connection-dialog settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-heading"><div><h2 id="settings-title">工作区设置</h2><p id="settings-connection" class="field-hint"></p></div><button id="close-settings" class="icon-button" type="button" title="关闭" aria-label="关闭设置"><svg
+  class="lucide lucide-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</svg></button></div>
+    <label class="setting-toggle" for="auto-create"><span>未绑定文件自动建库</span><input id="auto-create" type="checkbox" role="switch" disabled></label>
+    <div id="auto-create-options" hidden>
+      <div class="field-label"><label for="database-template" title="{fileName} 替换为小写 SQL 文件名，不含 .sql；不含占位符时使用固定库名。">库名模板</label></div>
+      <input id="database-template" class="text-input" type="text" value="{fileName}" placeholder="{fileName}" autocomplete="off" spellcheck="false" disabled>
+      <p id="database-template-preview" class="field-hint"></p>
+      <p id="database-template-error" class="mapping-error" role="status" hidden></p>
+    </div>
+    <div class="dialog-actions settings-actions"><button id="done-settings" class="btn btn-secondary" type="button">完成</button></div>
   </dialog>
   <template id="remove-icon"><svg
   class="lucide lucide-trash-2"
@@ -1046,6 +1079,7 @@ if (typeof document !== 'undefined') {
     el('source-branch').disabled = busy || !linkedSource;
     el('database').disabled = busy || (!databases.length && !file?.autoCreate);
     el('auto-create').disabled = busy || !ready || !currentWorkspaceId;
+    el('open-settings').disabled = busy || !ready || !currentWorkspaceId;
     el('database-template').disabled = busy || !ready || !currentWorkspaceId || !settings.autoCreate;
     el('refresh-databases').disabled = busy || !ready || !el('connection').value;
     el('refresh-detected').disabled = busy || !ready || !el('connection').value;
@@ -1209,6 +1243,8 @@ if (typeof document !== 'undefined') {
     return '';
   }
   function renderSettings() {
+    const connection = el('connection');
+    el('settings-connection').textContent = connection.options[connection.selectedIndex]?.textContent || '';
     el('auto-create').checked = settings.autoCreate;
     el('database-template').value = settings.template;
     el('auto-create-options').hidden = !settings.autoCreate;
@@ -1494,6 +1530,12 @@ if (typeof document !== 'undefined') {
   document.addEventListener('click', event => { if (!event.target.closest('.source-actions')) closeSourceMenu(); });
   document.addEventListener('focusin', event => { if (!event.target.closest('.source-actions')) closeSourceMenu(); });
   el('dialog-close').addEventListener('click', () => el('connection-dialog').close());
+  el('open-settings').addEventListener('click', () => {
+    closeChoice(); closeConnectionMenu(); closeSourceMenu(); renderSettings();
+    el('settings-dialog').showModal();
+  });
+  el('close-settings').addEventListener('click', () => el('settings-dialog').close());
+  el('done-settings').addEventListener('click', () => el('settings-dialog').close());
   el('dialog-retry').addEventListener('click', async () => { el('connection-dialog').close(); await loadDatabases(); });
   el('connection').addEventListener('change', activateWorkspace);
   el('auto-create').addEventListener('change', changeSettings);
