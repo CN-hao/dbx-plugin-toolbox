@@ -27,6 +27,8 @@ svg { width: 16px; height: 16px; display: block; flex: none; }
 .heading, .result-heading, .result-actions, .field-label { display: flex; align-items: center; }
 .heading { gap: 9px; min-width: 0; }
 .heading-icon { color: var(--color-primary, #2879ca); }
+.brand-icon { flex: none; }
+.brand-icon svg { width: 25px; height: 25px; }
 h1, h2, p { margin: 0; }
 h1 { font-size: 14px; font-weight: 600; white-space: nowrap; }
 h2 { font-size: 13px; font-weight: 600; }

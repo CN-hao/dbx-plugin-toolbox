@@ -1,6 +1,6 @@
-# DBX MySQL 结构对比
+# SchemaForge
 
-DBX 插件：比较已打开的 MySQL 连接与本地建表 SQL，预览并保存待审核的差异脚本。前端使用 JavaScript，Go 后端直接引用 `sqldef`，不需要安装 `mysqldef.exe`。
+SchemaForge 是 DBX 的数据库结构对比插件：比较已打开的 MySQL 连接与本地建表 SQL，预览并保存待审核的差异脚本。前端使用 JavaScript，Go 后端直接引用 `sqldef`，不需要安装 `mysqldef.exe`。
 
 ## 本地构建
 

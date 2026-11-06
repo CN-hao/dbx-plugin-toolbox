@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MySQL 结构对比</title>
+  <title>SchemaForge</title>
   <style>
 :root {
   color-scheme: light dark;
@@ -34,6 +34,8 @@ svg { width: 16px; height: 16px; display: block; flex: none; }
 .heading, .result-heading, .result-actions, .field-label { display: flex; align-items: center; }
 .heading { gap: 9px; min-width: 0; }
 .heading-icon { color: var(--color-primary, #2879ca); }
+.brand-icon { flex: none; }
+.brand-icon svg { width: 25px; height: 25px; }
 h1, h2, p { margin: 0; }
 h1 { font-size: 14px; font-weight: 600; white-space: nowrap; }
 h2 { font-size: 13px; font-weight: 600; }
@@ -173,22 +175,11 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
 <body>
   <div class="app-shell">
     <header class="toolbar">
-      <div class="heading"><span class="heading-icon"><svg
-  class="lucide lucide-database"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="currentColor"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <ellipse cx="12" cy="5" rx="9" ry="3" />
-  <path d="M3 5V19A9 3 0 0 0 21 19V5" />
-  <path d="M3 12A9 3 0 0 0 21 12" />
-</svg></span><h1>结构对比</h1><span class="separator"></span><span class="subtitle">MySQL</span></div>
+      <div class="heading"><span class="brand-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="SchemaForge">
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#122B2B"/>
+  <path d="M18 19h28v8H28v10h18v8H18v-8h18V27H18v-8Z" fill="#F4F9F8"/>
+  <path d="m46 14 7 9-7 9V14ZM18 32l-7 9 7 9V32Z" fill="#53D8AA"/>
+</svg></span><h1>SchemaForge</h1><span class="separator"></span><span class="subtitle">结构对比</span></div>
       <button id="compare" class="btn btn-primary" type="button" disabled><svg
   class="lucide lucide-git-compare-arrows"
   xmlns="http://www.w3.org/2000/svg"
