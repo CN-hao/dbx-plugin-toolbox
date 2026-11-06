@@ -200,6 +200,94 @@ if (typeof document !== 'undefined') {
   const saveRevisions = new Map();
   const failedWorkspaceLoads = new Set();
   let linkedSource = null, sourceError = '';
+  const choiceButtons = new WeakMap();
+  let openChoice = null;
+
+  function closeChoice(restoreFocus = false) {
+    if (!openChoice) return;
+    const { menu, button } = openChoice;
+    openChoice = null; menu.remove(); button.setAttribute('aria-expanded', 'false');
+    if (restoreFocus && button.isConnected) button.focus();
+  }
+  function syncChoice(select, compact = false) {
+    let button = choiceButtons.get(select);
+    if (!button) {
+      select.hidden = true; select.classList.add('choice-native');
+      button = document.createElement('button'); button.type = 'button';
+      button.className = `choice-trigger${compact ? ' branch-trigger' : ''}`;
+      button.setAttribute('role', 'combobox'); button.setAttribute('aria-haspopup', 'listbox'); button.setAttribute('aria-expanded', 'false');
+      const label = document.createElement('span'); label.className = 'choice-label'; button.append(label, el('choice-chevron').content.cloneNode(true));
+      select.after(button); choiceButtons.set(select, button);
+      button.addEventListener('click', () => { if (openChoice?.button === button) closeChoice(); else showChoice(select, button, compact); });
+      button.addEventListener('keydown', event => {
+        if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) { event.preventDefault(); showChoice(select, button, compact); }
+      });
+    }
+    const text = select.options[select.selectedIndex]?.textContent || '选择数据库';
+    button.querySelector('.choice-label').textContent = compact ? `（${text}）` : text;
+    button.disabled = select.disabled; button.hidden = select.dataset.choiceVisible === 'false';
+    button.title = select.title || text;
+    button.setAttribute('aria-label', select.getAttribute('aria-label') || text);
+    button.setAttribute('aria-invalid', select.getAttribute('aria-invalid') || 'false');
+    button.dataset.choiceKey = select.dataset.choiceKey || select.id;
+    return button;
+  }
+  function showChoice(select, button, compact) {
+    if (select.disabled || busy) return;
+    closeChoice(); closeConnectionMenu(); closeSourceMenu();
+    const menu = document.createElement('div'); menu.className = 'choice-menu'; menu.setAttribute('popover', 'manual');
+    const search = document.createElement('input'); search.type = 'search'; search.className = 'choice-search';
+    search.placeholder = compact ? '搜索分支' : '搜索数据库'; search.setAttribute('aria-label', search.placeholder); search.autocomplete = 'off'; search.spellcheck = false;
+    const list = document.createElement('div'); list.className = 'choice-options'; list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', select.getAttribute('aria-label') || search.placeholder);
+    list.id = 'active-choice-options'; button.setAttribute('aria-controls', list.id);
+    menu.append(search, list); document.body.append(menu);
+    openChoice = { menu, button }; button.setAttribute('aria-expanded', 'true');
+    const choose = option => {
+      const key = button.dataset.choiceKey;
+      select.value = option.value; closeChoice(); syncChoice(select, compact);
+      select.dispatchEvent(new Event('change'));
+      const next = [...document.querySelectorAll('.choice-trigger')].find(item => item.dataset.choiceKey === key);
+      if (next && !next.disabled) next.focus();
+    };
+    const render = () => {
+      list.replaceChildren(); const filter = search.value.trim().toLowerCase();
+      for (const option of select.options) {
+        if (option.disabled || !option.textContent.toLowerCase().includes(filter)) continue;
+        const item = document.createElement('button'); item.type = 'button'; item.className = 'choice-option'; item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', String(option.value === select.value));
+        const label = document.createElement('span'); label.className = 'choice-option-label';
+        label.textContent = option.dataset.create === 'true' ? option.value : option.textContent;
+        item.title = option.textContent; item.append(label);
+        if (option.dataset.create === 'true') { const badge = document.createElement('span'); badge.className = 'choice-create-hint'; badge.textContent = '自动建库'; item.append(badge); }
+        const check = document.createElement('span'); check.className = 'choice-check';
+        if (option.value === select.value) check.append(el('choice-check').content.cloneNode(true));
+        item.append(check); item.addEventListener('click', () => choose(option)); list.append(item);
+      }
+      if (!list.children.length) { const empty = document.createElement('p'); empty.className = 'choice-empty'; empty.textContent = '没有匹配项'; list.append(empty); }
+    };
+    render();
+    search.addEventListener('input', render);
+    menu.addEventListener('keydown', event => {
+      const options = [...list.querySelectorAll('button')], index = options.indexOf(document.activeElement);
+      if (event.key === 'Escape') { event.preventDefault(); closeChoice(true); }
+      else if (event.key === 'Tab') { closeChoice(true); }
+      else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) && !(document.activeElement === search && ['Home', 'End'].includes(event.key))) {
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : event.key === 'ArrowDown' ? (index + 1) % options.length : (index < 0 ? options.length - 1 : (index - 1 + options.length) % options.length);
+        options[next]?.focus();
+      }
+    });
+    if (typeof menu.showPopover === 'function') menu.showPopover();
+    const rect = button.getBoundingClientRect(), width = Math.min(Math.max(rect.width, compact ? 280 : 260), window.innerWidth - 16);
+    const below = window.innerHeight - rect.bottom - 8, above = rect.top - 8, height = Math.min(320, Math.max(below, above));
+    menu.style.width = `${width}px`; menu.style.maxHeight = `${height}px`;
+    menu.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
+    menu.style.top = `${below >= Math.min(240, height) ? rect.bottom + 4 : Math.max(8, rect.top - Math.min(menu.getBoundingClientRect().height, height) - 4)}px`;
+    search.focus();
+  }
+  document.addEventListener('pointerdown', event => { if (openChoice && !openChoice.menu.contains(event.target) && !openChoice.button.contains(event.target)) closeChoice(); });
+  document.addEventListener('scroll', event => { if (openChoice && !openChoice.menu.contains(event.target)) closeChoice(); }, true);
+  window.addEventListener('resize', () => closeChoice());
 
   function renderLinkedSource() {
     el('linked-source').hidden = !linkedSource;
@@ -207,12 +295,13 @@ if (typeof document !== 'undefined') {
     el('linked-source-path').title = linkedSource?.root || '';
     el('linked-source-path').classList.toggle('mapping-error', !!sourceError);
     const select = el('source-branch'), git = linkedSource?.git;
-    select.hidden = !linkedSource || (!git?.available && !linkedSource.branch);
-    select.replaceChildren(new Option(`（工作目录${git?.current ? ` · ${git.current}` : ''}）`, ''));
-    for (const branch of git?.branches || []) select.add(new Option(`（${branch.name}）`, branch.ref));
-    if (linkedSource?.branch && ![...select.options].some(option => option.value === linkedSource.branch)) select.add(new Option(`（${linkedSource.branch.replace(/^refs\/(heads|remotes)\//, '')} · 不可用）`, linkedSource.branch));
+    select.dataset.choiceVisible = String(!!linkedSource && (!!git?.available || !!linkedSource.branch));
+    select.replaceChildren(new Option(`工作目录${git?.current ? ` · ${git.current}` : ''}`, ''));
+    for (const branch of git?.branches || []) select.add(new Option(branch.name.replace(/（远程引用）$/, ' · 远程'), branch.ref));
+    if (linkedSource?.branch && ![...select.options].some(option => option.value === linkedSource.branch)) select.add(new Option(`${linkedSource.branch.replace(/^refs\/(heads|remotes)\//, '')} · 不可用`, linkedSource.branch));
     select.value = linkedSource?.branch || '';
     select.disabled = busy;
+    syncChoice(select, true);
   }
   async function updateSourceGit() {
     if (!linkedSource) return;
@@ -375,7 +464,7 @@ if (typeof document !== 'undefined') {
   }
 
   function status(message, error = false) { el('status').textContent = message; el('status-dot').classList.toggle('error', error); }
-  function setBusy(value) { busy = value; controls.forEach(id => { el(id).disabled = value; }); if (value) { closeConnectionMenu(); closeSourceMenu(); } update(); }
+  function setBusy(value) { busy = value; controls.forEach(id => { el(id).disabled = value; }); if (value) { closeConnectionMenu(); closeSourceMenu(); closeChoice(); } update(); }
   function update() {
     let validInput;
     if (folderFiles) {
@@ -394,6 +483,7 @@ if (typeof document !== 'undefined') {
     el('refresh-detected').disabled = busy || !ready || !el('connection').value;
     el('file-mappings').querySelectorAll('input, select').forEach(control => { control.disabled = busy || (control.tagName === 'SELECT' && (control.options.length <= 1 || control.dataset.readonly === 'true')); });
     el('file-mappings').querySelectorAll('button').forEach(control => { control.disabled = busy; });
+    document.querySelectorAll('select.choice-native').forEach(select => syncChoice(select, select.id === 'source-branch'));
     el('copy').disabled = busy || !result?.sql;
     el('save').disabled = busy || !result?.sql || !window.dbxPlugin?.capabilities?.fileTransfer?.beginSave;
   }
@@ -652,6 +742,7 @@ if (typeof document !== 'undefined') {
   }
   function renderMappings() {
     if (!folderFiles) return;
+    closeChoice();
     if (!el('source-summary').hidden) el('file-meta').textContent = `${folderFiles.length} 个 SQL 文件`;
     const list = el('file-mappings'); list.replaceChildren();
     for (const item of folderFiles) {
@@ -671,6 +762,7 @@ if (typeof document !== 'undefined') {
         status(`已移除 ${name.textContent}`);
       });
       const select = document.createElement('select'); select.setAttribute('aria-label', `${item.path} 的目标数据库`);
+      select.dataset.choiceKey = item.path;
       select.add(new Option(databases.length ? '选择数据库' : '请先选择连接', ''));
       for (const db of databases) select.add(new Option(db, db));
       if (item.autoCandidate) {
@@ -691,6 +783,7 @@ if (typeof document !== 'undefined') {
       row.append(remove);
       const issue = mappingIssue(item);
       if (issue) { row.classList.add('has-error'); row.title = issue; select.title = issue; name.title = `${item.path}\n${issue}`; select.setAttribute('aria-invalid', 'true'); }
+      syncChoice(select);
       list.append(row);
     }
     updateBatchHint(); update();
