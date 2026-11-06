@@ -379,7 +379,37 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
           <p id="workspace-empty" class="workspace-empty">尚未添加 SQL 文件</p>
         </div>
         <div id="folder-source" class="field" hidden>
-          <div class="field-label"><span>数据库映射</span><button id="refresh-detected" class="icon-button" type="button" title="刷新数据库" aria-label="刷新数据库"><svg
+          <div class="field-label"><span>数据库映射</span><div class="connection-tools"><button id="select-valid-files" class="icon-button" type="button" title="全选无异常 SQL" aria-label="全选无异常 SQL" disabled><svg
+  class="lucide lucide-list-checks"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M13 5h8" />
+  <path d="M13 12h8" />
+  <path d="M13 19h8" />
+  <path d="m3 17 2 2 4-4" />
+  <path d="m3 7 2 2 4-4" />
+</svg></button><button id="deselect-files" class="icon-button" type="button" title="取消全选" aria-label="取消全选" disabled><svg
+  class="lucide lucide-square"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+</svg></button><button id="refresh-detected" class="icon-button" type="button" title="刷新数据库" aria-label="刷新数据库"><svg
   class="lucide lucide-refresh-cw"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -395,7 +425,7 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
   <path d="M21 3v5h-5" />
   <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
   <path d="M8 16H3v5" />
-</svg></button></div>
+</svg></button></div></div>
           <p id="batch-hint" class="detected-list"></p>
           <div id="file-mappings" class="file-mappings"></div>
         </div>
@@ -1074,6 +1104,9 @@ if (typeof document !== 'undefined') {
     el('database-template').disabled = busy || !ready || !currentWorkspaceId || !settings.autoCreate;
     el('refresh-databases').disabled = busy || !ready || !el('connection').value;
     el('refresh-detected').disabled = busy || !ready || !el('connection').value;
+    const validFiles = (folderFiles || []).filter(item => databasesLoaded && !mappingIssue(item));
+    el('select-valid-files').disabled = busy || !validFiles.some(item => !item.enabled) && !(folderFiles || []).some(item => item.enabled && mappingIssue(item));
+    el('deselect-files').disabled = busy || !(folderFiles || []).some(item => item.enabled);
     el('file-mappings').querySelectorAll('input, select').forEach(control => { control.disabled = busy || (control.tagName === 'SELECT' && (control.options.length <= 1 || control.dataset.readonly === 'true')); });
     el('file-mappings').querySelectorAll('button').forEach(control => { control.disabled = busy; });
     document.querySelectorAll('select.choice-native').forEach(select => syncChoice(select, select.id === 'source-branch'));
@@ -1573,6 +1606,18 @@ if (typeof document !== 'undefined') {
   });
   el('refresh-databases').addEventListener('click', async () => { const previous = el('database').value; invalidate(); await loadDatabases(previous); });
   el('refresh-detected').addEventListener('click', async () => { invalidate(); await loadDatabases(); });
+  el('select-valid-files').addEventListener('click', () => {
+    if (busy || !databasesLoaded || !folderFiles) return;
+    remapFiles();
+    for (const item of folderFiles) item.enabled = !mappingIssue(item);
+    invalidate(); renderMappings();
+    status(`已选择 ${folderFiles.filter(item => item.enabled).length} 个无异常 SQL`);
+  });
+  el('deselect-files').addEventListener('click', () => {
+    if (busy || !folderFiles) return;
+    for (const item of folderFiles) item.enabled = false;
+    invalidate(); renderMappings(); status('已取消全选');
+  });
   el('refresh').addEventListener('click', async () => { setBusy(true); try { if (!window.dbxPlugin) throw new Error('请在 DBX 插件工作台中打开'); await withTimeout(window.dbxPlugin.ready, 'DBX 插件初始化超时，请关闭工作台后重试'); ready = true; await loadConnections(); } catch (error) { status(error.message || String(error), true); } finally { setBusy(false); } });
   let lastConnectionRefresh = 0;
   async function refreshVisibleConnections() {

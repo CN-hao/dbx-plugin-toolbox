@@ -482,6 +482,9 @@ if (typeof document !== 'undefined') {
     el('database-template').disabled = busy || !ready || !currentWorkspaceId || !settings.autoCreate;
     el('refresh-databases').disabled = busy || !ready || !el('connection').value;
     el('refresh-detected').disabled = busy || !ready || !el('connection').value;
+    const validFiles = (folderFiles || []).filter(item => databasesLoaded && !mappingIssue(item));
+    el('select-valid-files').disabled = busy || !validFiles.some(item => !item.enabled) && !(folderFiles || []).some(item => item.enabled && mappingIssue(item));
+    el('deselect-files').disabled = busy || !(folderFiles || []).some(item => item.enabled);
     el('file-mappings').querySelectorAll('input, select').forEach(control => { control.disabled = busy || (control.tagName === 'SELECT' && (control.options.length <= 1 || control.dataset.readonly === 'true')); });
     el('file-mappings').querySelectorAll('button').forEach(control => { control.disabled = busy; });
     document.querySelectorAll('select.choice-native').forEach(select => syncChoice(select, select.id === 'source-branch'));
@@ -981,6 +984,18 @@ if (typeof document !== 'undefined') {
   });
   el('refresh-databases').addEventListener('click', async () => { const previous = el('database').value; invalidate(); await loadDatabases(previous); });
   el('refresh-detected').addEventListener('click', async () => { invalidate(); await loadDatabases(); });
+  el('select-valid-files').addEventListener('click', () => {
+    if (busy || !databasesLoaded || !folderFiles) return;
+    remapFiles();
+    for (const item of folderFiles) item.enabled = !mappingIssue(item);
+    invalidate(); renderMappings();
+    status(`已选择 ${folderFiles.filter(item => item.enabled).length} 个无异常 SQL`);
+  });
+  el('deselect-files').addEventListener('click', () => {
+    if (busy || !folderFiles) return;
+    for (const item of folderFiles) item.enabled = false;
+    invalidate(); renderMappings(); status('已取消全选');
+  });
   el('refresh').addEventListener('click', async () => { setBusy(true); try { if (!window.dbxPlugin) throw new Error('请在 DBX 插件工作台中打开'); await withTimeout(window.dbxPlugin.ready, 'DBX 插件初始化超时，请关闭工作台后重试'); ready = true; await loadConnections(); } catch (error) { status(error.message || String(error), true); } finally { setBusy(false); } });
   let lastConnectionRefresh = 0;
   async function refreshVisibleConnections() {
