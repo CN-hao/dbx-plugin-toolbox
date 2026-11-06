@@ -124,7 +124,7 @@ func compareSchema(request diffRequest) (diffResponse, error) {
 
 func main() {
 	server := dbxpluginsdk.NewServer(dbxpluginsdk.Metadata{
-		ID: "com.mountain.schema-diff", Version: "0.9.0", Capabilities: []string{},
+		ID: "com.mountain.schema-diff", Version: "0.9.1", Capabilities: []string{},
 	}, &plugin{})
 	if err := server.Serve(); err != nil {
 		log.Fatal(err)
