@@ -2,10 +2,10 @@
   "$schema": "https://raw.githubusercontent.com/t8y2/dbx/main/plugins/manifest.schema.json",
   "manifest_version": 1,
   "id": "com.mountain.schema-diff",
-  "name": "SchemaForge",
+  "name": "DB工具箱",
   "version": "0.9.4",
   "publisher": "mountain",
-  "description": "比较已连接的 MySQL 数据库和本地建表 SQL，生成待审核的变更脚本。",
+  "description": "数据库工具应用集合，提供本地 SQL 与数据库结构对比、变更脚本生成。",
   "icon": "assets/plugin.svg",
   "permissions": ["host.connections:read", "host.data:read", "host.storage"],
   "engines": { "dbx": ">=0.6.0", "host_api": "^1.4" },
@@ -16,8 +16,8 @@
   "contributions": [{
     "type": "workbench",
     "id": "com.mountain.schema-diff.workbench",
-    "label": "SchemaForge",
-    "description": "比较 MySQL 表结构并生成待审核的 SQL。",
+    "label": "DB工具箱",
+    "description": "打开工具桌面，选择数据库工具应用。",
     "icon": "assets/plugin.svg"
   }]
 }

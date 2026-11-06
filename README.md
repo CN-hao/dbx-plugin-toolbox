@@ -1,6 +1,18 @@
-# SchemaForge
+# DB工具箱
 
-SchemaForge 是 DBX 的数据库结构对比插件：比较已打开的 MySQL 连接与本地建表 SQL，预览并保存待审核的差异脚本。前端使用 JavaScript，Go 后端直接引用 `sqldef`，不需要安装 `mysqldef.exe`。
+DB工具箱是 DBX 的工具应用集合。打开插件先进入桌面，点击应用图标进入工具，左上角返回按钮回到桌面，再次进入保留本次状态。目前提供“结构对比”：比较已打开的 MySQL 连接与本地建表 SQL，预览并保存待审核的差异脚本。前端使用 JavaScript，Go 后端直接引用 `sqldef`，不需要安装 `mysqldef.exe`。
+
+## 项目结构与扩展
+
+1. `ui/index.template.html`、`ui/app.js`、`ui/style.css`：工具箱桌面与应用导航。
+2. `ui/tools/registry.js`：应用注册表，定义 ID、名称、图标、目录与初始化入口。应用首次打开时初始化，返回桌面不销毁。
+3. `ui/tools/schema-diff/`：结构对比的视图 `view.html`、逻辑 `app.js`、样式 `style.css`、SQL 高亮与既有测试。
+4. `backend/main.go`：插件启动与工具请求路由；`backend/tools/schemadiff/`：结构对比、来源读取与工作区持久化。
+5. `build-ui.js`：按注册表合并视图、样式和 JavaScript，生成 DBX 可离线加载的 `ui/index.html`。
+
+增加工具时，在 `ui/tools/<tool-id>/` 提供 `view.html`、`style.css` 和初始化入口，在注册表增加一个应用；视图放置 `data-tool-home` 返回按钮，工具内 DOM ID 和 CSS 类名使用独立前缀。后端工具放入 `backend/tools/<package>/`，实现 SDK Handler，并在主路由中注册专属方法前缀。不要复用其他工具的来源配置、工作区路径或接口命名空间；首页不放尚未实现的应用。
+
+为兼容旧版数据，插件 ID、结构对比的 `schema/`、`source/`、`workspace/` 接口前缀、工作区存储位置和安装包技术名称继续沿用。插件显示名统一为“DB工具箱”，不更改本地仓库目录。
 
 ## 本地构建
 
@@ -15,6 +27,8 @@ npx --yes @dbx-app/plugin-cli@0.1.10 package .
 安装包位于 `dist/`。本地使用时，在 DBX 插件中心设置中启用“允许安装未签名开发包”，再从本地导入 `.dbxp`。这是开发包，尚未经过商店审核。
 
 ## 使用
+
+在工具箱桌面点击“结构对比”，再按下面步骤选择连接与 SQL。返回桌面不会清除该应用的工作区或中断正在进行的保存。
 
 每个 DBX 连接有独立工作区。先选择连接，再载入 SQL；SQL 内容、勾选状态、选库映射、工作区设置及上次对比结果会自动保存，界面显示保存状态。关闭插件后重新选择该连接，即可恢复工作区。恢复的上次结果不是重新查询数据库的结果，需要时重新生成差异。
 

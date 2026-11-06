@@ -1,4 +1,4 @@
-package main
+package schemadiff
 
 import (
 	"crypto/sha256"

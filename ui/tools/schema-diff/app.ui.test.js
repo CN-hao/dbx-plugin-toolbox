@@ -19,8 +19,8 @@ async function waitFor(check) {
 test('连接状态、未连接提示、SQL 安全高亮和复制提示', async () => {
   const window = new Window();
   try {
-    const template = fs.readFileSync(path.join(__dirname, 'index.template.html'), 'utf8').replace('<script src="./app.js"></script>', '');
-    window.document.write(template);
+    const template = fs.readFileSync(path.join(__dirname, 'view.html'), 'utf8').replace('<script src="./app.js"></script>', '');
+    window.document.write(`<section id="tool-view-schema-diff">${template}</section>`);
     window.Option = function (text, value) { const option = window.document.createElement('option'); option.textContent = text; option.value = value; return option; };
     let queries = 0, copied = '';
     const sql = "ALTER TABLE `t` ADD COLUMN `v` varchar(30) DEFAULT '<img src=x>';\n";
@@ -42,7 +42,7 @@ test('连接状态、未连接提示、SQL 安全高亮和复制提示', async (
       invoke: async () => ({ sql, statements: 1, skipped: 0 }),
       clipboard: { writeText: async value => { copied = value; } },
     };
-    window.eval(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'));
+    window.eval(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8') + '\nmountSchemaDiff();');
     const el = id => window.document.getElementById(id);
     let filePickerOpened = 0, folderPickerOpened = 0;
     el('file-input').addEventListener('click', () => { filePickerOpened++; });
@@ -100,7 +100,7 @@ test('单文件切换按文件与连接恢复独立映射，重新打开后仍�
   const stored = {};
   async function openPlugin() {
     const window = new Window();
-    window.document.write(fs.readFileSync(path.join(__dirname, 'index.template.html'), 'utf8').replace('<script src="./app.js"></script>', ''));
+    window.document.write(`<section id="tool-view-schema-diff">${fs.readFileSync(path.join(__dirname, 'view.html'), 'utf8')}</section>`);
     window.Option = function (text, value) { const option = window.document.createElement('option'); option.textContent = text; option.value = value; return option; };
     window.dbxPlugin = {
       ready: Promise.resolve(), capabilities: { connectionsApi: true, dataApi: true, storage: true, fileTransfer: {} },
@@ -108,7 +108,7 @@ test('单文件切换按文件与连接恢复独立映射，重新打开后仍�
       getConnections: async () => ['one', 'two'].map(id => ({ id, name: id, dialect: 'mysql', connected: true })),
       queryData: async () => ({ columns: [{ name: 'Database' }], rows: [['alpha'], ['beta']], truncated: false }),
     };
-    window.eval(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'));
+    window.eval(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8') + '\nmountSchemaDiff();');
     const el = id => window.document.getElementById(id);
     await waitFor(() => el('connection-menu').querySelectorAll('button').length === 2);
     async function connect(id) {
@@ -147,8 +147,8 @@ test('目录多文件映射按连接持久化，同库合并对比且恢复缓�
   const stored = {}, requests = [];
   async function openPlugin(mode = 'folder') {
     const window = new Window();
-    const template = fs.readFileSync(path.join(__dirname, 'index.template.html'), 'utf8').replace('<script src="./app.js"></script>', '');
-    window.document.write(template);
+    const template = fs.readFileSync(path.join(__dirname, 'view.html'), 'utf8').replace('<script src="./app.js"></script>', '');
+    window.document.write(`<section id="tool-view-schema-diff">${template}</section>`);
     window.Option = function (text, value) { const option = window.document.createElement('option'); option.textContent = text; option.value = value; return option; };
     window.dbxPlugin = {
       ready: Promise.resolve(), capabilities: { connectionsApi: true, dataApi: true, storage: true, fileTransfer: {} },
@@ -162,7 +162,7 @@ test('目录多文件映射按连接持久化，同库合并对比且恢复缓�
       },
       invoke: async (_method, request) => { requests.push(request); return { sql: '', statements: 0, skipped: 0 }; },
     };
-    window.eval(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8'));
+    window.eval(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8') + '\nmountSchemaDiff();');
     const el = id => window.document.getElementById(id);
     await waitFor(() => el('connection-menu').querySelectorAll('button').length === 1);
     el('connection-menu').querySelector('button').click();

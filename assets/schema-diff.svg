@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="结构对比">
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="#122B2B"/>
+  <path d="M18 19h28v8H28v10h18v8H18v-8h18V27H18v-8Z" fill="#F4F9F8"/>
+  <path d="m46 14 7 9-7 9V14ZM18 32l-7 9 7 9V32Z" fill="#53D8AA"/>
+</svg>

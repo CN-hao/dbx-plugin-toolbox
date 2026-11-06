@@ -2,7 +2,7 @@
   "private": true,
   "scripts": {
     "build-ui": "node build-ui.js",
-    "test": "node --test ui/app.test.js ui/app.ui.test.js",
+    "test": "node --test ui/tools/schema-diff/app.test.js ui/tools/schema-diff/app.ui.test.js",
     "package": "node build-ui.js && dbx-plugin package ."
   },
   "devDependencies": {

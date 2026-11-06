@@ -1,4 +1,4 @@
-package main
+package schemadiff
 
 import (
 	"encoding/base64"

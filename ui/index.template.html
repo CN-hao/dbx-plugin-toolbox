@@ -3,83 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SchemaForge</title>
+  <title>DB工具箱</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <div class="app-shell">
-    <header class="toolbar">
-      <div class="heading"><span class="brand-icon">{{brand-icon}}</span><h1>SchemaForge</h1><span class="separator"></span><span class="subtitle">结构对比</span></div>
-      <button id="compare" class="btn btn-primary" type="button" disabled>{{icon:git-compare-arrows}}<span>生成差异</span></button>
-    </header>
-    <main class="workspace">
-      <aside class="setup" aria-label="对比设置">
-        <div class="field">
-          <div class="field-label"><label id="connection-field-label" for="connection-picker">数据库连接</label><div class="connection-tools"><span id="workspace-save-state" class="summary" role="status" aria-live="polite"></span><button id="refresh" class="icon-button" type="button" title="刷新连接" aria-label="刷新连接">{{icon:refresh-cw}}</button><button id="open-settings" class="icon-button" type="button" title="工作区设置" aria-label="工作区设置" aria-haspopup="dialog" disabled>{{icon:settings}}</button></div></div>
-          <div class="connection-control">
-            <select id="connection" tabindex="-1" hidden><option value="">正在读取连接...</option></select>
-            <button id="connection-picker" class="connection-picker" type="button" role="combobox" aria-labelledby="connection-field-label connection-label" aria-controls="connection-menu" aria-haspopup="listbox" aria-expanded="false"><span id="connection-label" class="connection-name">正在读取连接...</span><span id="connection-selected-dot" class="connection-dot" aria-label="已连接" hidden></span>{{icon:chevron-down}}</button>
-            <div id="connection-menu" class="connection-menu" role="listbox" aria-label="数据库连接" hidden></div>
-          </div>
-          <p id="connection-hint" class="field-hint">选择 DBX 中的 MySQL 连接</p>
-        </div>
-        <div class="field source-field">
-          <div class="field-label"><span>SQL 文件</span></div>
-          <div id="source-summary" class="file-control" hidden><span class="file-icon">{{icon:file-code-2}}</span><div class="file-details"><span id="file-name" class="file-name" title="未选择文件">未选择 SQL</span><span id="file-meta" class="file-meta">选择 SQL 文件或目录</span></div><button id="remove-file" class="icon-button remove-file" type="button" title="移除文件" aria-label="移除文件" hidden>{{icon:trash-2}}</button></div>
-          <div class="source-row"><div class="source-actions">
-            <button id="source-picker" class="btn btn-secondary" type="button" aria-haspopup="menu" aria-controls="source-menu" aria-expanded="false" disabled>{{icon:file-up}}<span>选择 SQL</span>{{icon:chevron-down}}</button>
-            <div id="source-menu" class="source-menu" role="menu" aria-label="选择 SQL 来源" hidden>
-              <button id="link-files" class="source-option" type="button" role="menuitem">{{icon:file-up}}<span>关联本地文件</span></button>
-              <button id="link-folder" class="source-option" type="button" role="menuitem">{{icon:folder-sync}}<span>关联本地目录</span></button>
-            </div>
-          </div>
-          <div id="linked-source" class="linked-source" hidden><span id="linked-source-path" class="mapping-name"></span><select id="source-branch" class="source-branch" aria-label="SQL 读取分支" title="切换 SQL 读取分支，不切换本地仓库" hidden></select><button id="refresh-source" class="icon-button" type="button" title="刷新 SQL 和分支列表" aria-label="刷新 SQL 和分支列表">{{icon:refresh-cw}}</button></div></div>
-          <p id="workspace-empty" class="workspace-empty">尚未添加 SQL 文件</p>
-        </div>
-        <div id="folder-source" class="field" hidden>
-          <div class="field-label"><span>数据库映射</span><div class="connection-tools"><button id="select-valid-files" class="icon-button" type="button" title="全选无异常 SQL" aria-label="全选无异常 SQL" disabled>{{icon:list-checks}}</button><button id="deselect-files" class="icon-button" type="button" title="取消全选" aria-label="取消全选" disabled>{{icon:square}}</button><button id="refresh-detected" class="icon-button" type="button" title="刷新数据库" aria-label="刷新数据库">{{icon:refresh-cw}}</button></div></div>
-          <p id="batch-hint" class="detected-list"></p>
-          <div id="file-mappings" class="file-mappings"></div>
-        </div>
-        <div id="single-database" class="field" hidden>
-          <div class="field-label"><label for="database">目标数据库</label><button id="refresh-databases" class="icon-button" type="button" title="刷新数据库" aria-label="刷新数据库" disabled>{{icon:refresh-cw}}</button></div>
-          <select id="database" disabled><option value="">请先选择连接</option></select>
-          <p id="single-mapping-error" class="mapping-error" role="status" hidden></p>
-        </div>
-        <div id="detected-databases" class="field" hidden><div class="field-label"><span>目标数据库</span></div><p id="detected-hint" class="detected-list"></p></div>
-        <p id="storage-hint" class="field-hint" hidden></p>
-        <div class="boundary"><span>{{icon:shield-check}}</span><p>只读取数据库结构，不会执行变更。</p></div>
-      </aside>
-      <section class="result-panel" aria-labelledby="output-title">
-        <div class="result-toolbar">
-          <div class="result-heading"><h2 id="output-title">变更 SQL</h2><span id="summary" class="summary">尚未对比</span></div>
-          <div class="result-actions"><span id="copy-feedback" class="copy-feedback" role="status" aria-live="polite"></span><button id="copy" class="icon-button" type="button" title="复制 SQL" aria-label="复制 SQL" disabled>{{icon:copy}}</button><button id="save" class="btn btn-secondary" type="button" disabled>{{icon:download}}<span>保存 SQL</span></button></div>
-        </div>
-        <div id="result-area" class="result-area"><div id="empty-state" class="empty-state"><span class="empty-icon">{{icon:file-diff}}</span><strong>暂无对比结果</strong><span>选择连接、数据库和结构文件后生成差异</span></div><pre id="result" tabindex="0" hidden><code id="result-code" class="language-sql"></code></pre></div>
-        <div class="result-footer"><span id="editor-state">待生成</span><span>生成的 SQL 需要审核后执行</span></div>
-      </section>
-    </main>
-    <footer class="status-bar"><span id="status-dot" class="status-dot"></span><span id="status" role="status" aria-live="polite">正在初始化...</span></footer>
-  </div>
-  <dialog id="connection-dialog" class="connection-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
-    <div class="dialog-heading"><span class="dialog-icon">{{icon:circle-alert}}</span><h2 id="dialog-title">连接尚未打开</h2></div>
-    <p id="dialog-description">请先在 DBX 的连接列表中双击该连接，连接成功后返回这里重试。</p>
-    <div class="dialog-actions"><button id="dialog-close" class="btn btn-secondary" type="button">知道了</button><button id="dialog-retry" class="btn btn-primary" type="button">重试</button></div>
-  </dialog>
-  <dialog id="settings-dialog" class="connection-dialog settings-dialog" aria-labelledby="settings-title">
-    <div class="settings-heading"><div><h2 id="settings-title">工作区设置</h2><p id="settings-connection" class="field-hint"></p></div><button id="close-settings" class="icon-button" type="button" title="关闭" aria-label="关闭设置">{{icon:x}}</button></div>
-    <label class="setting-toggle" for="auto-create"><span>未绑定文件自动建库</span><input id="auto-create" type="checkbox" role="switch" disabled></label>
-    <div id="auto-create-options" hidden>
-      <div class="field-label"><label for="database-template" title="{fileName} 替换为小写 SQL 文件名，不含 .sql；不含占位符时使用固定库名。">库名模板</label></div>
-      <input id="database-template" class="text-input" type="text" value="{fileName}" placeholder="{fileName}" autocomplete="off" spellcheck="false" disabled>
-      <p id="database-template-preview" class="field-hint"></p>
-      <p id="database-template-error" class="mapping-error" role="status" hidden></p>
-    </div>
-    <div class="dialog-actions settings-actions"><button id="done-settings" class="btn btn-secondary" type="button">完成</button></div>
-  </dialog>
-  <template id="remove-icon">{{icon:trash-2}}</template>
-  <template id="choice-chevron">{{icon:chevron-down}}</template>
-  <template id="choice-check">{{icon:check}}</template>
+  <main id="toolbox-home" class="toolbox-home" aria-labelledby="toolbox-title">
+    <header class="toolbox-header"><span class="toolbox-brand">{{brand-icon}}</span><h1 id="toolbox-title">DB工具箱</h1></header>
+    <nav id="toolbox-apps" class="toolbox-apps" aria-label="工具应用">{{tool-tiles}}</nav>
+    <p id="toolbox-error" class="toolbox-error" role="status"></p>
+  </main>
+  {{tool-views}}
   <script src="./app.js"></script>
 </body>
 </html>
