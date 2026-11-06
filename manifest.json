@@ -3,7 +3,7 @@
   "manifest_version": 1,
   "id": "com.mountain.schema-diff",
   "name": "SchemaForge",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "publisher": "mountain",
   "description": "比较已连接的 MySQL 数据库和本地建表 SQL，生成待审核的变更脚本。",
   "icon": "assets/plugin.svg",
