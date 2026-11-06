@@ -1,0 +1,23 @@
+{
+  "$schema": "https://raw.githubusercontent.com/t8y2/dbx/main/plugins/manifest.schema.json",
+  "manifest_version": 1,
+  "id": "com.mountain.schema-diff",
+  "name": "MySQL 结构对比",
+  "version": "0.9.0",
+  "publisher": "mountain",
+  "description": "比较已连接的 MySQL 数据库和本地建表 SQL，生成待审核的变更脚本。",
+  "icon": "assets/plugin.svg",
+  "permissions": ["host.connections:read", "host.data:read", "host.storage"],
+  "engines": { "dbx": ">=0.6.0", "host_api": "^1.4" },
+  "entrypoints": {
+    "backend": { "executable": "bin/dbx-plugin-dbx-schema-diff" },
+    "ui": { "root": "ui", "entry": "ui/index.html" }
+  },
+  "contributions": [{
+    "type": "workbench",
+    "id": "com.mountain.schema-diff.workbench",
+    "label": "MySQL 结构对比",
+    "description": "比较 MySQL 表结构并生成待审核的 SQL。",
+    "icon": "assets/plugin.svg"
+  }]
+}

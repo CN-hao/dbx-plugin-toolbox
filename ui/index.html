@@ -1,0 +1,1500 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MySQL 结构对比</title>
+  <style>
+:root {
+  color-scheme: light dark;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: var(--font-size, 13px);
+  color: var(--color-foreground, #20242b);
+  background: var(--color-background, #fff);
+}
+[data-dbx-theme="dark"] {
+  --color-background: #18181b;
+  --color-foreground: #f4f4f5;
+  --color-border: #3f3f46;
+  --color-muted: #27272a;
+  --color-muted-foreground: #a1a1aa;
+  --color-card: #27272a;
+  --color-ring: #93c5fd;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; overflow: hidden; }
+body { margin: 0; min-width: 0; }
+button, select, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+svg { width: 16px; height: 16px; display: block; flex: none; }
+.app-shell { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.toolbar, .status-bar, .result-toolbar, .result-footer { flex-shrink: 0; }
+.toolbar { min-height: 52px; padding: 8px 20px; border-bottom: 1px solid var(--color-border, #dce1e5); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.heading, .result-heading, .result-actions, .field-label { display: flex; align-items: center; }
+.heading { gap: 9px; min-width: 0; }
+.heading-icon { color: var(--color-primary, #2879ca); }
+h1, h2, p { margin: 0; }
+h1 { font-size: 14px; font-weight: 600; white-space: nowrap; }
+h2 { font-size: 13px; font-weight: 600; }
+.subtitle, .field-hint, .file-meta, .summary, .result-footer, .status-bar { color: var(--color-muted-foreground, #697481); font-size: 12px; }
+.separator { height: 16px; border-left: 1px solid var(--color-border, #dce1e5); margin: 0 2px; }
+.btn, .icon-button { display: inline-flex; justify-content: center; align-items: center; gap: 6px; border: 1px solid transparent; border-radius: var(--radius-sm, 4px); white-space: nowrap; }
+.btn { min-height: 32px; padding: 0 11px; font-size: 12px; font-weight: 500; }
+.btn-primary { background: var(--color-primary, #2879ca); color: var(--color-primary-foreground, #fff); }
+.btn-primary:hover:not(:disabled) { opacity: .88; }
+.btn-secondary { background: var(--color-background, #fff); border-color: var(--color-border, #dce1e5); color: var(--color-foreground, #20242b); }
+.btn-secondary:hover:not(:disabled), .icon-button:hover:not(:disabled) { background: var(--color-muted, #eef1f4); }
+.icon-button { width: 28px; height: 28px; padding: 0; color: var(--color-muted-foreground, #697481); background: transparent; }
+.icon-button svg, .btn svg { width: 14px; height: 14px; }
+.workspace { flex: 1; min-height: 0; overflow: hidden; display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.setup { min-height: 0; overflow: auto; display: flex; flex-direction: column; padding: 18px 20px; border-right: 1px solid var(--color-border, #dce1e5); }
+.setup > * { flex-shrink: 0; }
+#folder-source { flex: 1 1 auto; min-height: 120px; display: flex; flex-direction: column; overflow: hidden; }
+#folder-source > .field-label, #batch-hint { flex-shrink: 0; }
+.panel-heading { margin: 0 0 21px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.field { margin-bottom: 19px; min-width: 0; }
+.field-label { min-height: 25px; justify-content: space-between; color: var(--color-foreground, #20242b); font-size: 12px; font-weight: 500; margin-bottom: 4px; }
+.source-actions { position: relative; display: inline-block; margin-top: 8px; }
+.workspace-empty { padding: 14px 0 0; font-size: 12px; color: var(--color-muted-foreground, #697481); }
+.linked-source { display: flex; align-items: center; gap: 4px; margin-top: 9px; min-width: 0; color: var(--color-muted-foreground, #697481); font-size: 12px; }
+.linked-source > span { flex: 1; min-width: 0; }
+.linked-source > button { flex: none; }
+.linked-source .source-branch { flex: 0 1 auto; width: auto; max-width: 190px; min-width: 60px; height: 28px; padding: 0 3px; border: 0; border-radius: 3px; background: transparent; color: var(--color-primary, #2879ca); font-size: 12px; text-overflow: ellipsis; cursor: pointer; }
+.linked-source .source-branch:hover { background: var(--color-muted, #eef1f4); }
+.workspace-settings { border-bottom: 1px solid var(--color-border, #dce1e5); padding-bottom: 14px; }
+.workspace-settings summary { cursor: pointer; font-size: 12px; font-weight: 500; }
+.setting-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; margin-bottom: 10px; font-size: 12px; }
+.setting-toggle input { appearance: none; flex: none; width: 28px; height: 16px; margin: 0; padding: 2px; border-radius: 8px; background: var(--color-muted-foreground, #697481); cursor: pointer; }
+.setting-toggle input::before { content: ''; display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--color-primary-foreground, #fff); }
+.setting-toggle input:checked { background: var(--color-primary, #2879ca); }
+.setting-toggle input:checked::before { transform: translateX(12px); }
+.setting-toggle input:disabled { opacity: .45; cursor: not-allowed; }
+.text-input { width: 100%; height: 32px; padding: 0 9px; border: 1px solid var(--color-border, #dce1e5); border-radius: var(--radius-sm, 4px); background: var(--color-background, #fff); color: var(--color-foreground, #20242b); }
+.text-input:focus-visible, .setting-toggle input:focus-visible { outline: 2px solid var(--color-ring, #2879ca); outline-offset: 2px; }
+.text-input::placeholder { color: var(--color-muted-foreground, #697481); }
+.text-input:disabled { opacity: .6; }
+.source-menu { position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; min-width: 150px; padding: 4px; border: 1px solid var(--color-border, #dce1e5); border-radius: var(--radius-sm, 4px); background: var(--color-background, #fff); box-shadow: 0 6px 18px #0002; }
+.source-option { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 3px; color: var(--color-foreground, #20242b); background: transparent; text-align: left; font-size: 12px; }
+.source-option svg { width: 14px; height: 14px; color: var(--color-muted-foreground, #697481); }
+.source-option:hover, .source-option:focus-visible { background: var(--color-muted, #eef1f4); outline-offset: -2px; }
+.detected-list { font-size: 12px; color: var(--color-muted-foreground, #697481); line-height: 1.6; overflow-wrap: anywhere; }
+.file-mappings { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; overscroll-behavior: contain; margin-top: 7px; border-top: 1px solid var(--color-border, #dce1e5); scrollbar-gutter: stable; }
+.mapping-row { flex-shrink: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 28px; align-items: center; gap: 8px; min-height: 44px; padding: 6px 0; border-bottom: 1px solid var(--color-border, #dce1e5); }
+.mapping-label { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; }
+.mapping-label input { flex: none; margin: 0; accent-color: var(--color-primary, #2879ca); }
+.mapping-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.mapping-row.excluded .mapping-name { color: var(--color-muted-foreground, #697481); }
+.mapping-row.auto-create-selected select { border-color: var(--color-primary, #2879ca); color: var(--color-primary, #2879ca); background: color-mix(in srgb, var(--color-primary, #2879ca) 8%, var(--color-background, #fff)); }
+.mapping-row.has-error select { border-color: var(--color-destructive, #c44848); color: var(--color-destructive, #c44848); background: color-mix(in srgb, var(--color-destructive, #c44848) 6%, var(--color-background, #fff)); }
+.mapping-row.has-error .mapping-name { color: var(--color-destructive, #c44848); }
+.remove-file:hover:not(:disabled) { color: var(--color-destructive, #c44848); }
+.mapping-row select { min-width: 0; height: 30px; font-size: 12px; text-overflow: ellipsis; }
+.mapping-error { margin-top: 5px; color: var(--color-destructive, #c44848); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+select { width: 100%; height: 34px; padding: 0 9px; color: var(--color-foreground, #20242b); background: var(--color-background, #fff); border: 1px solid var(--color-border, #dce1e5); border-radius: var(--radius-sm, 4px); }
+select:disabled { color: var(--color-muted-foreground, #697481); background: var(--color-card, #f5f6f8); }
+select:focus-visible, button:focus-visible { outline: 2px solid var(--color-ring, #2879ca); outline-offset: 2px; }
+.connection-control { position: relative; }
+.connection-picker { width: 100%; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 9px; text-align: left; color: var(--color-foreground, #20242b); background: var(--color-background, #fff); border: 1px solid var(--color-border, #dce1e5); border-radius: var(--radius-sm, 4px); }
+.connection-picker > svg { margin-left: auto; width: 14px; height: 14px; color: var(--color-muted-foreground, #697481); }
+.connection-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.connection-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #36b477; flex: none; }
+.connection-menu { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; max-height: 240px; overflow: auto; padding: 4px; border: 1px solid var(--color-border, #dce1e5); border-radius: var(--radius-sm, 4px); background: var(--color-background, #fff); box-shadow: 0 6px 18px #0002; }
+.connection-option { width: 100%; min-height: 32px; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 3px; background: transparent; color: var(--color-foreground, #20242b); padding: 6px 8px; text-align: left; }
+.connection-option:hover, .connection-option:focus-visible, .connection-option[aria-selected="true"] { background: var(--color-muted, #eef1f4); outline-offset: -2px; }
+.connection-option .connection-dot { margin-left: 1px; }
+.field-hint { line-height: 1.45; margin-top: 7px; overflow-wrap: anywhere; }
+.file-control { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 10px; border: 1px solid var(--color-border, #dce1e5); border-radius: var(--radius-sm, 4px); }
+.file-icon { color: var(--color-muted-foreground, #697481); }
+.file-details { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.file-name { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-meta { font-size: 11px; }
+.file-control .btn { min-height: 28px; padding: 0 8px; }
+.boundary { display: flex; gap: 8px; color: var(--color-muted-foreground, #697481); border-top: 1px solid var(--color-border, #dce1e5); padding-top: 16px; font-size: 12px; line-height: 1.5; }
+.boundary svg { width: 15px; height: 15px; margin-top: 1px; }
+.result-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.result-toolbar { min-height: 55px; padding: 10px 20px; border-bottom: 1px solid var(--color-border, #dce1e5); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.result-heading { gap: 10px; min-width: 0; flex-wrap: wrap; }
+.result-actions { gap: 6px; }
+.copy-feedback { min-width: 40px; text-align: right; font-size: 12px; color: var(--color-foreground, #20242b); }
+.result-area { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--color-background, #fff); }
+.empty-state { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; text-align: center; color: var(--color-muted-foreground, #697481); font-size: 12px; }
+.empty-state strong { color: var(--color-foreground, #20242b); font-size: 13px; font-weight: 500; }
+.empty-icon { margin-bottom: 5px; opacity: .65; }
+.empty-icon svg { width: 28px; height: 28px; stroke-width: 1.4; }
+pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: auto; white-space: pre; tab-size: 2; font: var(--editor-font-size, 13px)/1.7 var(--font-mono, Consolas, monospace); color: var(--color-foreground, #20242b); }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal { color: #8250b4; font-weight: 600; }
+.hljs-string { color: #137a4d; }
+.hljs-number, .hljs-symbol { color: #a65213; }
+.hljs-comment { color: #718078; font-style: italic; }
+.hljs-built_in, .hljs-type, .hljs-title { color: #1769a5; }
+[data-dbx-theme="dark"] .hljs-keyword, [data-dbx-theme="dark"] .hljs-selector-tag, [data-dbx-theme="dark"] .hljs-literal { color: #c9a0ed; }
+[data-dbx-theme="dark"] .hljs-string { color: #80c995; }
+[data-dbx-theme="dark"] .hljs-number, [data-dbx-theme="dark"] .hljs-symbol { color: #f0b779; }
+[data-dbx-theme="dark"] .hljs-comment { color: #91a59a; }
+[data-dbx-theme="dark"] .hljs-built_in, [data-dbx-theme="dark"] .hljs-type, [data-dbx-theme="dark"] .hljs-title { color: #8cc5ef; }
+.connection-dialog { width: min(390px, calc(100% - 32px)); padding: 20px; color: var(--color-foreground, #20242b); background: var(--color-background, #fff); border: 1px solid var(--color-border, #dce1e5); border-radius: var(--radius-md, 6px); box-shadow: 0 12px 32px #0003; }
+.connection-dialog::backdrop { background: #0006; }
+.dialog-heading { display: flex; align-items: center; gap: 9px; }
+.dialog-icon { color: var(--color-primary, #2879ca); }
+.connection-dialog p { margin: 12px 0 20px; color: var(--color-muted-foreground, #697481); line-height: 1.6; font-size: 13px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+[hidden] { display: none !important; }
+.result-footer { min-height: 34px; display: flex; justify-content: space-between; gap: 10px; align-items: center; border-top: 1px solid var(--color-border, #dce1e5); padding: 7px 20px; flex-wrap: wrap; }
+.status-bar { min-height: 30px; display: flex; align-items: center; gap: 7px; padding: 6px 20px; border-top: 1px solid var(--color-border, #dce1e5); overflow-wrap: anywhere; }
+.status-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--color-muted-foreground, #697481); }
+.status-dot.error { background: var(--color-destructive, #c44848); }
+@media (max-width: 700px) { .toolbar { padding: 8px 14px; } .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); } .setup { padding: 16px 14px; border-right: 0; border-bottom: 1px solid var(--color-border, #dce1e5); } .panel-heading { margin-bottom: 12px; } .field { margin-bottom: 12px; } .result-toolbar, .result-footer, .status-bar { padding-left: 14px; padding-right: 14px; } .boundary { padding-top: 12px; } }
+
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="toolbar">
+      <div class="heading"><span class="heading-icon"><svg
+  class="lucide lucide-database"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <ellipse cx="12" cy="5" rx="9" ry="3" />
+  <path d="M3 5V19A9 3 0 0 0 21 19V5" />
+  <path d="M3 12A9 3 0 0 0 21 12" />
+</svg></span><h1>结构对比</h1><span class="separator"></span><span class="subtitle">MySQL</span></div>
+      <button id="compare" class="btn btn-primary" type="button" disabled><svg
+  class="lucide lucide-git-compare-arrows"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="5" cy="6" r="3" />
+  <path d="M12 6h5a2 2 0 0 1 2 2v7" />
+  <path d="m15 9-3-3 3-3" />
+  <circle cx="19" cy="18" r="3" />
+  <path d="M12 18H7a2 2 0 0 1-2-2V9" />
+  <path d="m9 15 3 3-3 3" />
+</svg><span>生成差异</span></button>
+    </header>
+    <main class="workspace">
+      <aside class="setup" aria-label="对比设置">
+        <div class="panel-heading"><h2>连接工作区</h2><span id="workspace-save-state" class="summary" role="status" aria-live="polite"></span></div>
+        <div class="field">
+          <div class="field-label"><label id="connection-field-label" for="connection-picker">数据库连接</label><button id="refresh" class="icon-button" type="button" title="刷新连接" aria-label="刷新连接"><svg
+  class="lucide lucide-refresh-cw"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" />
+</svg></button></div>
+          <div class="connection-control">
+            <select id="connection" tabindex="-1" hidden><option value="">正在读取连接...</option></select>
+            <button id="connection-picker" class="connection-picker" type="button" role="combobox" aria-labelledby="connection-field-label connection-label" aria-controls="connection-menu" aria-haspopup="listbox" aria-expanded="false"><span id="connection-label" class="connection-name">正在读取连接...</span><span id="connection-selected-dot" class="connection-dot" aria-label="已连接" hidden></span><svg
+  class="lucide lucide-chevron-down"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m6 9 6 6 6-6" />
+</svg></button>
+            <div id="connection-menu" class="connection-menu" role="listbox" aria-label="数据库连接" hidden></div>
+          </div>
+          <p id="connection-hint" class="field-hint">选择 DBX 中的 MySQL 连接</p>
+        </div>
+        <details class="workspace-settings field">
+          <summary>工作区设置</summary>
+          <label class="setting-toggle" for="auto-create"><span>未绑定文件自动建库</span><input id="auto-create" type="checkbox" role="switch" disabled></label>
+          <div id="auto-create-options" hidden>
+            <div class="field-label"><label for="database-template" title="{fileName} 替换为 SQL 文件名，不含 .sql；不含占位符时使用固定库名。">库名模板</label></div>
+            <input id="database-template" class="text-input" type="text" value="{fileName}" placeholder="{fileName}" autocomplete="off" spellcheck="false" disabled>
+            <p id="database-template-preview" class="field-hint"></p>
+            <p id="database-template-error" class="mapping-error" role="status" hidden></p>
+          </div>
+        </details>
+        <div class="field source-field">
+          <div class="field-label"><span>SQL 文件</span></div>
+          <div id="source-summary" class="file-control" hidden><span class="file-icon"><svg
+  class="lucide lucide-file-code-2"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="m5 16-3 3 3 3" />
+  <path d="m9 22 3-3-3-3" />
+</svg></span><div class="file-details"><span id="file-name" class="file-name" title="未选择文件">未选择 SQL</span><span id="file-meta" class="file-meta">选择 SQL 文件或目录</span></div><button id="remove-file" class="icon-button remove-file" type="button" title="移除文件" aria-label="移除文件" hidden><svg
+  class="lucide lucide-trash-2"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M10 11v6" />
+  <path d="M14 11v6" />
+  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+  <path d="M3 6h18" />
+  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+</svg></button></div>
+          <div class="source-actions">
+            <button id="source-picker" class="btn btn-secondary" type="button" aria-haspopup="menu" aria-controls="source-menu" aria-expanded="false" disabled><svg
+  class="lucide lucide-file-up"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M12 12v6" />
+  <path d="m15 15-3-3-3 3" />
+</svg><span>选择 SQL</span><svg
+  class="lucide lucide-chevron-down"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m6 9 6 6 6-6" />
+</svg></button>
+            <div id="source-menu" class="source-menu" role="menu" aria-label="选择 SQL 来源" hidden>
+              <button id="link-files" class="source-option" type="button" role="menuitem"><svg
+  class="lucide lucide-file-up"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M12 12v6" />
+  <path d="m15 15-3-3-3 3" />
+</svg><span>关联本地文件</span></button>
+              <button id="link-folder" class="source-option" type="button" role="menuitem"><svg
+  class="lucide lucide-folder-sync"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v.5" />
+  <path d="M12 10v4h4" />
+  <path d="m12 14 1.535-1.605a5 5 0 0 1 8 1.5" />
+  <path d="M22 22v-4h-4" />
+  <path d="m22 18-1.535 1.605a5 5 0 0 1-8-1.5" />
+</svg><span>关联本地目录</span></button>
+            </div>
+          </div>
+          <p id="workspace-empty" class="workspace-empty">尚未添加 SQL 文件</p>
+          <div id="linked-source" class="linked-source" hidden><span id="linked-source-path" class="mapping-name"></span><select id="source-branch" class="source-branch" aria-label="SQL 读取分支" title="切换 SQL 读取分支，不切换本地仓库" hidden></select><button id="refresh-source" class="icon-button" type="button" title="刷新 SQL 和分支列表" aria-label="刷新 SQL 和分支列表"><svg
+  class="lucide lucide-refresh-cw"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" />
+</svg></button></div>
+        </div>
+        <div id="folder-source" class="field" hidden>
+          <div class="field-label"><span>数据库映射</span><button id="refresh-detected" class="icon-button" type="button" title="刷新数据库" aria-label="刷新数据库"><svg
+  class="lucide lucide-refresh-cw"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" />
+</svg></button></div>
+          <p id="batch-hint" class="detected-list"></p>
+          <div id="file-mappings" class="file-mappings"></div>
+        </div>
+        <div id="single-database" class="field" hidden>
+          <div class="field-label"><label for="database">目标数据库</label><button id="refresh-databases" class="icon-button" type="button" title="刷新数据库" aria-label="刷新数据库" disabled><svg
+  class="lucide lucide-refresh-cw"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+  <path d="M8 16H3v5" />
+</svg></button></div>
+          <select id="database" disabled><option value="">请先选择连接</option></select>
+          <p id="single-mapping-error" class="mapping-error" role="status" hidden></p>
+        </div>
+        <div id="detected-databases" class="field" hidden><div class="field-label"><span>目标数据库</span></div><p id="detected-hint" class="detected-list"></p></div>
+        <p id="storage-hint" class="field-hint" hidden></p>
+        <div class="boundary"><span><svg
+  class="lucide lucide-shield-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" />
+</svg></span><p>只读取数据库结构，不会执行变更。</p></div>
+      </aside>
+      <section class="result-panel" aria-labelledby="output-title">
+        <div class="result-toolbar">
+          <div class="result-heading"><h2 id="output-title">变更 SQL</h2><span id="summary" class="summary">尚未对比</span></div>
+          <div class="result-actions"><span id="copy-feedback" class="copy-feedback" role="status" aria-live="polite"></span><button id="copy" class="icon-button" type="button" title="复制 SQL" aria-label="复制 SQL" disabled><svg
+  class="lucide lucide-copy"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+</svg></button><button id="save" class="btn btn-secondary" type="button" disabled><svg
+  class="lucide lucide-download"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg><span>保存 SQL</span></button></div>
+        </div>
+        <div id="result-area" class="result-area"><div id="empty-state" class="empty-state"><span class="empty-icon"><svg
+  class="lucide lucide-file-diff"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M9 10h6" />
+  <path d="M12 13V7" />
+  <path d="M9 17h6" />
+</svg></span><strong>暂无对比结果</strong><span>选择连接、数据库和结构文件后生成差异</span></div><pre id="result" tabindex="0" hidden><code id="result-code" class="language-sql"></code></pre></div>
+        <div class="result-footer"><span id="editor-state">待生成</span><span>生成的 SQL 需要审核后执行</span></div>
+      </section>
+    </main>
+    <footer class="status-bar"><span id="status-dot" class="status-dot"></span><span id="status" role="status" aria-live="polite">正在初始化...</span></footer>
+  </div>
+  <dialog id="connection-dialog" class="connection-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
+    <div class="dialog-heading"><span class="dialog-icon"><svg
+  class="lucide lucide-circle-alert"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <line x1="12" x2="12" y1="8" y2="12" />
+  <line x1="12" x2="12.01" y1="16" y2="16" />
+</svg></span><h2 id="dialog-title">连接尚未打开</h2></div>
+    <p id="dialog-description">请先在 DBX 的连接列表中双击该连接，连接成功后返回这里重试。</p>
+    <div class="dialog-actions"><button id="dialog-close" class="btn btn-secondary" type="button">知道了</button><button id="dialog-retry" class="btn btn-primary" type="button">重试</button></div>
+  </dialog>
+  <template id="remove-icon"><svg
+  class="lucide lucide-trash-2"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M10 11v6" />
+  <path d="M14 11v6" />
+  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+  <path d="M3 6h18" />
+  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+</svg></template>
+  <script>
+(()=>{var Re=(e,t)=>()=>{try{return t||e((t={exports:{}}).exports,t),t.exports}catch(r){throw t=0,r}};var Ge=Re((Vt,ze)=>{function Te(e){return e instanceof Map?e.clear=e.delete=e.set=function(){throw new Error("map is read-only")}:e instanceof Set&&(e.add=e.clear=e.delete=function(){throw new Error("set is read-only")}),Object.freeze(e),Object.getOwnPropertyNames(e).forEach(t=>{let r=e[t],u=typeof r;(u==="object"||u==="function")&&!Object.isFrozen(r)&&Te(r)}),e}var ee=class{constructor(t){t.data===void 0&&(t.data={}),this.data=t.data,this.isMatchIgnored=!1}ignoreMatch(){this.isMatchIgnored=!0}};function Ie(e){return e.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#x27;")}function D(e,...t){let r=Object.create(null);for(let u in e)r[u]=e[u];return t.forEach(function(u){for(let b in u)r[b]=u[b]}),r}var st="</span>",ve=e=>!!e.scope,ct=(e,{prefix:t})=>{if(e.startsWith("language:"))return e.replace("language:","language-");if(e.includes(".")){let r=e.split(".");return[`${t}${r.shift()}`,...r.map((u,b)=>`${u}${"_".repeat(b+1)}`)].join(" ")}return`${t}${e}`},fe=class{constructor(t,r){this.buffer="",this.classPrefix=r.classPrefix,t.walk(this)}addText(t){this.buffer+=Ie(t)}openNode(t){if(!ve(t))return;let r=ct(t.scope,{prefix:this.classPrefix});this.span(r)}closeNode(t){ve(t)&&(this.buffer+=st)}value(){return this.buffer}span(t){this.buffer+=`<span class="${t}">`}},Se=(e={})=>{let t={children:[]};return Object.assign(t,e),t},he=class e{constructor(){this.rootNode=Se(),this.stack=[this.rootNode]}get top(){return this.stack[this.stack.length-1]}get root(){return this.rootNode}add(t){this.top.children.push(t)}openNode(t){let r=Se({scope:t});this.add(r),this.stack.push(r)}closeNode(){if(this.stack.length>1)return this.stack.pop()}closeAllNodes(){for(;this.closeNode(););}toJSON(){return JSON.stringify(this.rootNode,null,4)}walk(t){return this.constructor._walk(t,this.rootNode)}static _walk(t,r){return typeof r=="string"?t.addText(r):r.children&&(t.openNode(r),r.children.forEach(u=>this._walk(t,u)),t.closeNode(r)),t}static _collapse(t){typeof t!="string"&&t.children&&(t.children.every(r=>typeof r=="string")?t.children=[t.children.join("")]:t.children.forEach(r=>{e._collapse(r)}))}},pe=class extends he{constructor(t){super(),this.options=t}addText(t){t!==""&&this.add(t)}startScope(t){this.openNode(t)}endScope(){this.closeNode()}__addSublanguage(t,r){let u=t.root;r&&(u.scope=`language:${r}`),this.add(u)}toHTML(){return new fe(this,this.options).value()}finalize(){return this.closeAllNodes(),!0}};function F(e){return e?typeof e=="string"?e:e.source:null}function De(e){return P("(?=",e,")")}function ot(e){return P("(?:",e,")*")}function at(e){return P("(?:",e,")?")}function P(...e){return e.map(r=>F(r)).join("")}function lt(e){let t=e[e.length-1];return typeof t=="object"&&t.constructor===Object?(e.splice(e.length-1,1),t):{}}function ne(...e){return"("+(lt(e).capture?"":"?:")+e.map(u=>F(u)).join("|")+")"}function Ce(e){return new RegExp(e.toString()+"|").exec("").length-1}function ut(e,t){let r=e&&e.exec(t);return r&&r.index===0}var gt=new RegExp(ne(/\[(?:[^\\\]]|\\.)*\]/,/\(\?<(?![=!])[^>]+>/,/\(\?'[^']+'/,/\(\??/,/\\([1-9][0-9]*)/,/\\./));function _e(e,{joinWith:t}){let r=0;return e.map(u=>{r+=1;let b=r,E=F(u),c="";for(;E.length>0;){let s=gt.exec(E);if(!s){c+=E;break}c+=E.substring(0,s.index),E=E.substring(s.index+s[0].length),s[0][0]==="\\"&&s[1]?c+="\\"+String(Number(s[1])+b):(c+=s[0],(s[0]==="("||/^\(\?[<']/.test(s[0]))&&r++)}return c}).map(u=>`(${u})`).join(t)}var ft=/\b\B/,Be="[a-zA-Z]\\w*",be="[a-zA-Z_]\\w*",Le="\\b\\d+(\\.\\d+)?",je="(-?)(\\b0[xX][a-fA-F0-9]+|(\\b\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?)",Pe="\\b(0b[01]+)",ht="!|!=|!==|%|%=|&|&&|&=|\\*|\\*=|\\+|\\+=|,|-|-=|/=|/|:|;|<<|<<=|<=|<|===|==|=|>>>=|>>=|>=|>>>|>>|>|\\?|\\[|\\{|\\(|\\^|\\^=|\\||\\|=|\\|\\||~",pt=(e={})=>{let t=/^#![ ]*\//;return e.binary&&(e.begin=P(t,/.*\b/,e.binary,/\b.*/)),D({scope:"meta",begin:t,end:/$/,relevance:0,"on:begin":(r,u)=>{r.index!==0&&u.ignoreMatch()}},e)},K={begin:"\\\\[\\s\\S]",relevance:0},dt={scope:"string",begin:"'",end:"'",illegal:"\\n",contains:[K]},_t={scope:"string",begin:'"',end:'"',illegal:"\\n",contains:[K]},bt={begin:/\b(a|an|the|are|I'm|isn't|don't|doesn't|won't|but|just|should|pretty|simply|enough|gonna|going|wtf|so|such|will|you|your|they|like|more)\b/},re=function(e,t,r={}){let u=D({scope:"comment",begin:e,end:t,contains:[]},r);u.contains.push({scope:"doctag",begin:"[ ]*(?=(TODO|FIXME|NOTE|BUG|OPTIMIZE|HACK|XXX):)",end:/(TODO|FIXME|NOTE|BUG|OPTIMIZE|HACK|XXX):/,excludeBegin:!0,relevance:0});let b=ne("I","a","is","so","us","to","at","if","in","it","on",/[A-Za-z]+['](d|ve|re|ll|t|s|n)/,/[A-Za-z]+[-][a-z]+/,/[A-Za-z][a-z]{2,}/);return u.contains.push({begin:P(/[ ]+/,"(",b,/[.]?[:]?([.][ ]|[ ])/,"){3}")}),u},Et=re("//","$"),yt=re("/\\*","\\*/"),wt=re("#","$"),xt={scope:"number",begin:Le,relevance:0},Mt={scope:"number",begin:je,relevance:0},Ot={scope:"number",begin:Pe,relevance:0},Rt={scope:"regexp",begin:/\/(?=[^/\n]*\/)/,end:/\/[gimuy]*/,contains:[K,{begin:/\[/,end:/\]/,relevance:0,contains:[K]}]},vt={scope:"title",begin:Be,relevance:0},St={scope:"title",begin:be,relevance:0},Nt={begin:"\\.\\s*"+be,relevance:0},mt=function(e){return Object.assign(e,{"on:begin":(t,r)=>{r.data._beginMatch=t[1]},"on:end":(t,r)=>{r.data._beginMatch!==t[1]&&r.ignoreMatch()}})},Q=Object.freeze({__proto__:null,APOS_STRING_MODE:dt,BACKSLASH_ESCAPE:K,BINARY_NUMBER_MODE:Ot,BINARY_NUMBER_RE:Pe,COMMENT:re,C_BLOCK_COMMENT_MODE:yt,C_LINE_COMMENT_MODE:Et,C_NUMBER_MODE:Mt,C_NUMBER_RE:je,END_SAME_AS_BEGIN:mt,HASH_COMMENT_MODE:wt,IDENT_RE:Be,MATCH_NOTHING_RE:ft,METHOD_GUARD:Nt,NUMBER_MODE:xt,NUMBER_RE:Le,PHRASAL_WORDS_MODE:bt,QUOTE_STRING_MODE:_t,REGEXP_MODE:Rt,RE_STARTERS_RE:ht,SHEBANG:pt,TITLE_MODE:vt,UNDERSCORE_IDENT_RE:be,UNDERSCORE_TITLE_MODE:St});function kt(e,t){e.input[e.index-1]==="."&&t.ignoreMatch()}function At(e,t){e.className!==void 0&&(e.scope=e.className,delete e.className)}function Tt(e,t){t&&e.beginKeywords&&(e.begin="\\b("+e.beginKeywords.split(" ").join("|")+")(?!\\.)(?=\\b|\\s)",e.__beforeBegin=kt,e.keywords=e.keywords||e.beginKeywords,delete e.beginKeywords,e.relevance===void 0&&(e.relevance=0))}function It(e,t){Array.isArray(e.illegal)&&(e.illegal=ne(...e.illegal))}function Dt(e,t){if(e.match){if(e.begin||e.end)throw new Error("begin & end are not supported with match");e.begin=e.match,delete e.match}}function Ct(e,t){e.relevance===void 0&&(e.relevance=1)}var Bt=(e,t)=>{if(!e.beforeMatch)return;if(e.starts)throw new Error("beforeMatch cannot be used with starts");let r=Object.assign({},e);Object.keys(e).forEach(u=>{delete e[u]}),e.keywords=r.keywords,e.begin=P(r.beforeMatch,De(r.begin)),e.starts={relevance:0,contains:[Object.assign(r,{endsParent:!0})]},e.relevance=0,delete r.beforeMatch},Lt=["of","and","for","in","not","or","if","then","parent","list","value"],jt="keyword";function Ue(e,t,r=jt){let u=Object.create(null);return typeof e=="string"?b(r,e.split(" ")):Array.isArray(e)?b(r,e):Object.keys(e).forEach(function(E){Object.assign(u,Ue(e[E],t,E))}),u;function b(E,c){t&&(c=c.map(s=>s.toLowerCase())),c.forEach(function(s){let l=s.split("|");u[l[0]]=[E,Pt(l[0],l[1])]})}}function Pt(e,t){return t?Number(t):Ut(e)?0:1}function Ut(e){return Lt.includes(e.toLowerCase())}var Ne={},j=e=>{console.error(e)},me=(e,...t)=>{console.log(`WARN: ${e}`,...t)},$=(e,t)=>{Ne[`${e}/${t}`]||(console.log(`Deprecated as of ${e}. ${t}`),Ne[`${e}/${t}`]=!0)},te=new Error;function He(e,t,{key:r}){let u=0,b=e[r],E={},c={};for(let s=1;s<=t.length;s++)c[s+u]=b[s],E[s+u]=!0,u+=Ce(t[s-1]);e[r]=c,e[r]._emit=E,e[r]._multi=!0}function Ht(e){if(Array.isArray(e.begin)){if(e.skip||e.excludeBegin||e.returnBegin)throw j("skip, excludeBegin, returnBegin not compatible with beginScope: {}"),te;if(typeof e.beginScope!="object"||e.beginScope===null)throw j("beginScope must be object"),te;He(e,e.begin,{key:"beginScope"}),e.begin=_e(e.begin,{joinWith:""})}}function $t(e){if(Array.isArray(e.end)){if(e.skip||e.excludeEnd||e.returnEnd)throw j("skip, excludeEnd, returnEnd not compatible with endScope: {}"),te;if(typeof e.endScope!="object"||e.endScope===null)throw j("endScope must be object"),te;He(e,e.end,{key:"endScope"}),e.end=_e(e.end,{joinWith:""})}}function Wt(e){e.scope&&typeof e.scope=="object"&&e.scope!==null&&(e.beginScope=e.scope,delete e.scope)}function zt(e){Wt(e),typeof e.beginScope=="string"&&(e.beginScope={_wrap:e.beginScope}),typeof e.endScope=="string"&&(e.endScope={_wrap:e.endScope}),Ht(e),$t(e)}function Gt(e){function t(c,s){return new RegExp(F(c),"m"+(e.case_insensitive?"i":"")+(e.unicodeRegex?"u":"")+(s?"g":""))}class r{constructor(){this.matchIndexes={},this.regexes=[],this.matchAt=1,this.position=0}addRule(s,l){l.position=this.position++,this.matchIndexes[this.matchAt]=l,this.regexes.push([l,s]),this.matchAt+=Ce(s)+1}compile(){this.regexes.length===0&&(this.exec=()=>null);let s=this.regexes.map(l=>l[1]);this.matcherRe=t(_e(s,{joinWith:"|"}),!0),this.lastIndex=0}exec(s){this.matcherRe.lastIndex=this.lastIndex;let l=this.matcherRe.exec(s);if(!l)return null;let w=l.findIndex((C,z)=>z>0&&C!==void 0),y=this.matchIndexes[w];return l.splice(0,w),Object.assign(l,y)}}class u{constructor(){this.rules=[],this.multiRegexes=[],this.count=0,this.lastIndex=0,this.regexIndex=0}getMatcher(s){if(this.multiRegexes[s])return this.multiRegexes[s];let l=new r;return this.rules.slice(s).forEach(([w,y])=>l.addRule(w,y)),l.compile(),this.multiRegexes[s]=l,l}resumingScanAtSamePosition(){return this.regexIndex!==0}considerAll(){this.regexIndex=0}addRule(s,l){this.rules.push([s,l]),l.type==="begin"&&this.count++}exec(s){let l=this.getMatcher(this.regexIndex);l.lastIndex=this.lastIndex;let w=l.exec(s);if(this.resumingScanAtSamePosition()&&!(w&&w.index===this.lastIndex)){let y=this.getMatcher(0);y.lastIndex=this.lastIndex+1,w=y.exec(s)}return w&&(this.regexIndex+=w.position+1,this.regexIndex===this.count&&this.considerAll()),w}}function b(c){let s=new u;return c.contains.forEach(l=>s.addRule(l.begin,{rule:l,type:"begin"})),c.terminatorEnd&&s.addRule(c.terminatorEnd,{type:"end"}),c.illegal&&s.addRule(c.illegal,{type:"illegal"}),s}function E(c,s){let l=c;if(c.isCompiled)return l;[At,Dt,zt,Bt].forEach(y=>y(c,s)),e.compilerExtensions.forEach(y=>y(c,s)),c.__beforeBegin=null,[Tt,It,Ct].forEach(y=>y(c,s)),c.isCompiled=!0;let w=null;return typeof c.keywords=="object"&&c.keywords.$pattern&&(c.keywords=Object.assign({},c.keywords),w=c.keywords.$pattern,delete c.keywords.$pattern),w=w||/\w+/,c.keywords&&(c.keywords=Ue(c.keywords,e.case_insensitive)),l.keywordPatternRe=t(w,!0),s&&(c.begin||(c.begin=/\B|\b/),l.beginRe=t(l.begin),!c.end&&!c.endsWithParent&&(c.end=/\B|\b/),c.end&&(l.endRe=t(l.end)),l.terminatorEnd=F(l.end)||"",c.endsWithParent&&s.terminatorEnd&&(l.terminatorEnd+=(c.end?"|":"")+s.terminatorEnd)),c.illegal&&(l.illegalRe=t(c.illegal)),c.contains||(c.contains=[]),c.contains=[].concat(...c.contains.map(function(y){return Ft(y==="self"?c:y)})),c.contains.forEach(function(y){E(y,l)}),c.starts&&E(c.starts,s),l.matcher=b(l),l}if(e.compilerExtensions||(e.compilerExtensions=[]),e.contains&&e.contains.includes("self"))throw new Error("ERR: contains `self` is not supported at the top-level of a language.  See documentation.");return e.classNameAliases=D(e.classNameAliases||{}),E(e)}function $e(e){return e?e.endsWithParent||$e(e.starts):!1}function Ft(e){return e.variants&&!e.cachedVariants&&(e.cachedVariants=e.variants.map(function(t){return D(e,{variants:null},t)})),e.cachedVariants?e.cachedVariants:$e(e)?D(e,{starts:e.starts?D(e.starts):null}):Object.isFrozen(e)?D(e):e}var Kt="11.12.0",de=class extends Error{constructor(t,r){super(t),this.name="HTMLInjectionError",this.html=r}},ge=Ie,ke=D,Ae=Symbol("nomatch"),qt=7,We=function(e){let t=Object.create(null),r=Object.create(null),u=[],b=!0,E="Could not find the language '{}', did you forget to load/include a language module?",c={disableAutodetect:!0,name:"Plain text",contains:[]},s={ignoreUnescapedHTML:!1,throwUnescapedHTML:!1,noHighlightRe:/^(no-?highlight)$/i,languageDetectRe:/\blang(?:uage)?-([\w-]+)\b/i,classPrefix:"hljs-",cssSelector:"pre code",languages:null,__emitter:pe};function l(n){return s.noHighlightRe.test(n)}function w(n){let a=n.className+" ";a+=n.parentNode?n.parentNode.className:"";let h=s.languageDetectRe.exec(a);if(h){let d=S(h[1]);return d||(me(E.replace("{}",h[1])),me("Falling back to no-highlight mode for this block.",n)),d?h[1]:"no-highlight"}return a.split(/\s+/).find(d=>l(d)||S(d))}function y(n,a,h){let d="",x="";typeof a=="object"?(d=n,h=a.ignoreIllegals,x=a.language):($("10.7.0","highlight(lang, code, ...args) has been deprecated."),$("10.7.0",`Please use highlight(code, options) instead.
+https://github.com/highlightjs/highlight.js/issues/2277`),x=n,d=a),h===void 0&&(h=!0);let v={code:d,language:x};Y("before:highlight",v);let I=v.result?v.result:C(v.language,v.code,h);return I.code=v.code,Y("after:highlight",I),I}function C(n,a,h,d){let x=Object.create(null);function v(i,o){return i.keywords[o]}function I(){if(!g.keywords){M.addText(_);return}let i=0;g.keywordPatternRe.lastIndex=0;let o=g.keywordPatternRe.exec(_),f="";for(;o;){f+=_.substring(i,o.index);let p=m.case_insensitive?o[0].toLowerCase():o[0],O=v(g,p);if(O){let[T,rt]=O;if(M.addText(f),f="",x[p]=(x[p]||0)+1,x[p]<=qt&&(J+=rt),T.startsWith("_"))f+=o[0];else{let it=m.classNameAliases[T]||T;N(o[0],it)}}else f+=o[0];i=g.keywordPatternRe.lastIndex,o=g.keywordPatternRe.exec(_)}f+=_.substring(i),M.addText(f)}function V(){if(_==="")return;let i=null;if(typeof g.subLanguage=="string"){if(!t[g.subLanguage]){M.addText(_);return}i=C(g.subLanguage,_,!0,Oe[g.subLanguage]),Oe[g.subLanguage]=i._top}else i=U(_,g.subLanguage.length?g.subLanguage:null);g.relevance>0&&(J+=i.relevance),M.__addSublanguage(i._emitter,i.language)}function R(){g.subLanguage!=null?V():I(),_=""}function N(i,o){i!==""&&(M.startScope(o),M.addText(i),M.endScope())}function ye(i,o){let f=1,p=o.length-1;for(;f<=p;){if(!i._emit[f]){f++;continue}let O=m.classNameAliases[i[f]]||i[f],T=o[f];O?N(T,O):(_=T,I(),_=""),f++}}function we(i,o){return i.scope&&typeof i.scope=="string"&&M.openNode(m.classNameAliases[i.scope]||i.scope),i.beginScope&&(i.beginScope._wrap?(N(_,m.classNameAliases[i.beginScope._wrap]||i.beginScope._wrap),_=""):i.beginScope._multi&&(ye(i.beginScope,o),_="")),g=Object.create(i,{parent:{value:g}}),g}function xe(i,o,f){let p=ut(i.endRe,f);if(p){if(i["on:end"]){let O=new ee(i);i["on:end"](o,O),O.isMatchIgnored&&(p=!1)}if(p){for(;i.endsParent&&i.parent;)i=i.parent;return i}}if(i.endsWithParent)return xe(i.parent,o,f)}function Je(i){return g.matcher.regexIndex===0?(_+=i[0],1):(ue=!0,0)}function Qe(i){let o=i[0],f=i.rule,p=new ee(f),O=[f.__beforeBegin,f["on:begin"]];for(let T of O)if(T&&(T(i,p),p.isMatchIgnored))return Je(o);return f.skip?_+=o:(f.excludeBegin&&(_+=o),R(),!f.returnBegin&&!f.excludeBegin&&(_=o)),we(f,i),f.returnBegin?0:o.length}function et(i){let o=i[0],f=a.substring(i.index),p=xe(g,i,f);if(!p)return Ae;let O=g;g.endScope&&g.endScope._wrap?(R(),N(o,g.endScope._wrap)):g.endScope&&g.endScope._multi?(R(),ye(g.endScope,i)):O.skip?_+=o:(O.returnEnd||O.excludeEnd||(_+=o),R(),O.excludeEnd&&(_=o));do g.scope&&M.closeNode(),!g.skip&&!g.subLanguage&&(J+=g.relevance),g=g.parent;while(g!==p.parent);return p.starts&&we(p.starts,i),O.returnEnd?0:o.length}function tt(){let i=[];for(let o=g;o!==m;o=o.parent)o.scope&&i.unshift(o.scope);i.forEach(o=>M.openNode(o))}let Z={};function Me(i,o){let f=o&&o[0];if(_+=i,f==null)return R(),0;if(Z.type==="begin"&&o.type==="end"&&Z.index===o.index&&f===""){if(_+=a.slice(o.index,o.index+1),!b){let p=new Error(`0 width match regex (${n})`);throw p.languageName=n,p.badRule=Z.rule,p}return 1}if(Z=o,o.type==="begin")return Qe(o);if(o.type==="illegal"&&!h){let p=new Error('Illegal lexeme "'+f+'" for mode "'+(g.scope||"<unnamed>")+'"');throw p.mode=g,p}else if(o.type==="end"){let p=et(o);if(p!==Ae)return p}if(o.type==="illegal"&&f==="")return o.index===a.length||(_+=`
+`),1;if(le>1e5&&le>o.index*3)throw new Error("potential infinite loop, way more iterations than matches");return _+=f,f.length}let m=S(n);if(!m)throw j(E.replace("{}",n)),new Error('Unknown language: "'+n+'"');let nt=Gt(m),ae="",g=d||nt,Oe={},M=new s.__emitter(s);tt();let _="",J=0,L=0,le=0,ue=!1;try{if(m.__emitTokens)m.__emitTokens(a,M);else{for(g.matcher.considerAll();;){le++,ue?ue=!1:g.matcher.considerAll(),g.matcher.lastIndex=L;let i=g.matcher.exec(a);if(!i)break;let o=a.substring(L,i.index),f=Me(o,i);L=i.index+f}Me(a.substring(L))}return M.finalize(),ae=M.toHTML(),{language:n,value:ae,relevance:J,illegal:!1,_emitter:M,_top:g}}catch(i){if(i.message&&i.message.includes("Illegal"))return{language:n,value:ge(a),illegal:!0,relevance:0,_illegalBy:{message:i.message,index:L,context:a.slice(L-100,L+100),mode:i.mode,resultSoFar:ae},_emitter:M};if(b)return{language:n,value:ge(a),illegal:!1,relevance:0,errorRaised:i,_emitter:M,_top:g};throw i}}function z(n){let a={value:ge(n),illegal:!1,relevance:0,_top:c,_emitter:new s.__emitter(s)};return a._emitter.addText(n),a}function U(n,a){a=a||s.languages||Object.keys(t);let h=z(n),d=a.filter(S).filter(Ee).map(R=>C(R,n,!1));d.unshift(h);let x=d.sort((R,N)=>{if(R.relevance!==N.relevance)return N.relevance-R.relevance;if(R.language&&N.language){if(S(R.language).supersetOf===N.language)return 1;if(S(N.language).supersetOf===R.language)return-1}return 0}),[v,I]=x,V=v;return V.secondBest=I,V}function ie(n,a,h){let d=a&&r[a]||h;n.classList.add("hljs"),n.classList.add(`language-${d}`)}function G(n){let a=null,h=w(n);if(l(h))return;if(Y("before:highlightElement",{el:n,language:h}),n.dataset.highlighted){console.log("Element previously highlighted. To highlight again, first unset `dataset.highlighted`.",n);return}if(n.children.length>0&&(s.ignoreUnescapedHTML||(console.warn("One of your code blocks includes unescaped HTML. This is a potentially serious security risk."),console.warn("https://github.com/highlightjs/highlight.js/wiki/security"),console.warn("The element with unescaped HTML:"),console.warn(n)),s.throwUnescapedHTML))throw new de("One of your code blocks includes unescaped HTML.",n.innerHTML);a=n;let d=a.textContent,x=h?y(d,{language:h,ignoreIllegals:!0}):U(d);n.innerHTML=x.value,n.dataset.highlighted="yes",ie(n,h,x.language),n.result={language:x.language,re:x.relevance,relevance:x.relevance},x.secondBest&&(n.secondBest={language:x.secondBest.language,relevance:x.secondBest.relevance}),Y("after:highlightElement",{el:n,result:x,text:d})}function se(n){s=ke(s,n)}let ce=()=>{H(),$("10.6.0","initHighlighting() deprecated.  Use highlightAll() now.")};function q(){H(),$("10.6.0","initHighlightingOnLoad() deprecated.  Use highlightAll() now.")}let X=!1;function H(){function n(){H()}if(document.readyState==="loading"){X||window.addEventListener("DOMContentLoaded",n,!1),X=!0;return}document.querySelectorAll(s.cssSelector).forEach(G)}function k(n,a){let h=null;try{h=a(e)}catch(d){if(j("Language definition for '{}' could not be registered.".replace("{}",n)),b)j(d);else throw d;h=c}h.name||(h.name=n),t[n]=h,h.rawDefinition=a.bind(null,e),h.aliases&&A(h.aliases,{languageName:n})}function B(n){delete t[n];for(let a of Object.keys(r))r[a]===n&&delete r[a]}function oe(){return Object.keys(t)}function S(n){return n=(n||"").toLowerCase(),t[n]||t[r[n]]}function A(n,{languageName:a}){typeof n=="string"&&(n=[n]),n.forEach(h=>{r[h.toLowerCase()]=a})}function Ee(n){let a=S(n);return a&&!a.disableAutodetect}function Xe(n){n["before:highlightBlock"]&&!n["before:highlightElement"]&&(n["before:highlightElement"]=a=>{n["before:highlightBlock"](Object.assign({block:a.el},a))}),n["after:highlightBlock"]&&!n["after:highlightElement"]&&(n["after:highlightElement"]=a=>{n["after:highlightBlock"](Object.assign({block:a.el},a))})}function Ye(n){Xe(n),u.push(n)}function Ve(n){let a=u.indexOf(n);a!==-1&&u.splice(a,1)}function Y(n,a){let h=n;u.forEach(function(d){d[h]&&d[h](a)})}function Ze(n){return $("10.7.0","highlightBlock will be removed entirely in v12.0"),$("10.7.0","Please use highlightElement now."),G(n)}Object.assign(e,{highlight:y,highlightAuto:U,highlightAll:H,highlightElement:G,highlightBlock:Ze,configure:se,initHighlighting:ce,initHighlightingOnLoad:q,registerLanguage:k,unregisterLanguage:B,listLanguages:oe,getLanguage:S,registerAliases:A,autoDetection:Ee,inherit:ke,addPlugin:Ye,removePlugin:Ve}),e.debugMode=function(){b=!1},e.safeMode=function(){b=!0},e.versionString=Kt,e.regex={concat:P,lookahead:De,either:ne,optional:at,anyNumberOfTimes:ot};for(let n in Q)typeof Q[n]=="object"&&Te(Q[n]);return Object.assign(e,Q),e},W=We({});W.newInstance=()=>We({});ze.exports=W;W.HighlightJS=W;W.default=W});var Ke=Re((Zt,Fe)=>{function Xt(e){let t=e.regex,r=e.COMMENT("--","$"),u={scope:"string",variants:[{begin:/'/,end:/'/,contains:[{match:/''/}]}]},b={begin:/"/,end:/"/,contains:[{match:/""/}]},E=["true","false","unknown"],c=["double precision","large object","with timezone","without timezone"],s=["bigint","binary","blob","boolean","char","character","clob","date","dec","decfloat","decimal","float","int","integer","interval","nchar","nclob","national","numeric","real","row","smallint","time","timestamp","varchar","varying","varbinary"],l=["add","asc","collation","desc","final","first","last","view"],w=["abs","acos","all","allocate","alter","and","any","are","array","array_agg","array_max_cardinality","as","asensitive","asin","asymmetric","at","atan","atomic","authorization","avg","begin","begin_frame","begin_partition","between","bigint","binary","blob","boolean","both","by","call","called","cardinality","cascaded","case","cast","ceil","ceiling","char","char_length","character","character_length","check","classifier","clob","close","coalesce","collate","collect","column","commit","condition","connect","constraint","contains","convert","copy","corr","corresponding","cos","cosh","count","covar_pop","covar_samp","create","cross","cube","cume_dist","current","current_catalog","current_date","current_default_transform_group","current_path","current_role","current_row","current_schema","current_time","current_timestamp","current_path","current_role","current_transform_group_for_type","current_user","cursor","cycle","date","day","deallocate","dec","decimal","decfloat","declare","default","define","delete","dense_rank","deref","describe","deterministic","disconnect","distinct","double","drop","dynamic","each","element","else","empty","end","end_frame","end_partition","end-exec","equals","escape","every","except","exec","execute","exists","exp","external","extract","false","fetch","filter","first_value","float","floor","for","foreign","frame_row","free","from","full","function","fusion","get","global","grant","group","grouping","groups","having","hold","hour","identity","in","indicator","initial","inner","inout","insensitive","insert","int","integer","intersect","intersection","interval","into","is","join","json_array","json_arrayagg","json_exists","json_object","json_objectagg","json_query","json_table","json_table_primitive","json_value","lag","language","large","last_value","lateral","lead","leading","left","like","like_regex","listagg","ln","local","localtime","localtimestamp","log","log10","lower","match","match_number","match_recognize","matches","max","member","merge","method","min","minute","mod","modifies","module","month","multiset","national","natural","nchar","nclob","new","no","none","normalize","not","nth_value","ntile","null","nullif","numeric","octet_length","occurrences_regex","of","offset","old","omit","on","one","only","open","or","order","out","outer","over","overlaps","overlay","parameter","partition","pattern","per","percent","percent_rank","percentile_cont","percentile_disc","period","portion","position","position_regex","power","precedes","precision","prepare","primary","procedure","ptf","range","rank","reads","real","recursive","ref","references","referencing","regr_avgx","regr_avgy","regr_count","regr_intercept","regr_r2","regr_slope","regr_sxx","regr_sxy","regr_syy","release","result","return","returns","revoke","right","rollback","rollup","row","row_number","rows","running","savepoint","scope","scroll","search","second","seek","select","sensitive","session_user","set","show","similar","sin","sinh","skip","smallint","some","specific","specifictype","sql","sqlexception","sqlstate","sqlwarning","sqrt","start","static","stddev_pop","stddev_samp","submultiset","subset","substring","substring_regex","succeeds","sum","symmetric","system","system_time","system_user","table","tablesample","tan","tanh","then","time","timestamp","timezone_hour","timezone_minute","to","trailing","translate","translate_regex","translation","treat","trigger","trim","trim_array","true","truncate","uescape","union","unique","unknown","unnest","update","upper","user","using","value","values","value_of","var_pop","var_samp","varbinary","varchar","varying","versioning","when","whenever","where","width_bucket","window","with","within","without","year"],y=["abs","acos","array_agg","asin","atan","avg","cast","ceil","ceiling","coalesce","corr","cos","cosh","count","covar_pop","covar_samp","cume_dist","dense_rank","deref","element","exp","extract","first_value","floor","json_array","json_arrayagg","json_exists","json_object","json_objectagg","json_query","json_table","json_table_primitive","json_value","lag","last_value","lead","listagg","ln","log","log10","lower","max","min","mod","nth_value","ntile","nullif","percent_rank","percentile_cont","percentile_disc","position","position_regex","power","rank","regr_avgx","regr_avgy","regr_count","regr_intercept","regr_r2","regr_slope","regr_sxx","regr_sxy","regr_syy","row_number","sin","sinh","sqrt","stddev_pop","stddev_samp","substring","substring_regex","sum","tan","tanh","translate","translate_regex","treat","trim","trim_array","unnest","upper","value_of","var_pop","var_samp","width_bucket"],C=["current_catalog","current_date","current_default_transform_group","current_path","current_role","current_schema","current_transform_group_for_type","current_user","session_user","system_time","system_user","current_time","localtime","current_timestamp","localtimestamp"],z=["create table","insert into","primary key","foreign key","not null","alter table","add constraint","grouping sets","on overflow","character set","respect nulls","ignore nulls","nulls first","nulls last","depth first","breadth first"],U=y,ie=[...w,...l].filter(k=>!y.includes(k)),G={scope:"variable",match:/@[a-z0-9][a-z0-9_]*/},se={scope:"operator",match:/[-+*/=%^~]|&&?|\|\|?|!=?|<(?:=>?|<|>)?|>[>=]?/,relevance:0},ce={match:t.concat(/\b/,t.either(...U),/\s*\(/),relevance:0,keywords:{built_in:U}};function q(k){return t.concat(/\b/,t.either(...k.map(B=>B.replace(/\s+/,"\\s+"))),/\b/)}let X={scope:"keyword",match:q(z),relevance:0};function H(k,{exceptions:B,when:oe}={}){let S=oe;return B=B||[],k.map(A=>A.match(/\|\d+$/)||B.includes(A)?A:S(A)?`${A}|0`:A)}return{name:"SQL",case_insensitive:!0,illegal:/[{}]|<\//,keywords:{$pattern:/\b[\w\.]+/,keyword:H(ie,{when:k=>k.length<3}),literal:E,type:s,built_in:C},contains:[{scope:"type",match:q(c)},X,ce,G,u,b,e.C_NUMBER_MODE,e.C_BLOCK_COMMENT_MODE,r,se]}}Fe.exports=Xt});var qe=Ge();qe.registerLanguage("sql",Ke());window.sqlHighlighter=qe;})();
+
+'use strict';
+
+const MAX_BYTES = 3 * 1024 * 1024;
+const encoder = new TextEncoder();
+
+function hexSQL(value) {
+  return Array.from(encoder.encode(value), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function quoteIdentifier(value) {
+  return '`' + value.replaceAll('`', '``') + '`';
+}
+
+function ensureResult(result) {
+  if (!result || result.truncated || !Array.isArray(result.rows) || !Array.isArray(result.columns)) {
+    throw new Error('数据库返回结果不完整，已停止对比');
+  }
+  return result;
+}
+
+async function withTimeout(promise, message, timeoutMs = 10000) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), timeoutMs); }),
+    ]);
+  } finally { clearTimeout(timer); }
+}
+
+function mysqlConnections(connections) {
+  return connections.filter(item => {
+    const type = String(item.dialect || item.dbType || item.databaseType || '').trim().toLowerCase();
+    return (type === 'mysql' || type === 'mariadb') && typeof item.id === 'string' && item.id.length > 0;
+  });
+}
+
+async function getDatabases(query) {
+  const result = ensureResult(await query({ sql: 'SHOW DATABASES', maxRows: 5000 }));
+  const databases = result.rows.map(row => {
+    if (!Array.isArray(row) || typeof row[0] !== 'string' || !row[0]) throw new Error('数据库列表不完整');
+    return row[0];
+  });
+  if (new Set(databases).size !== databases.length) throw new Error('数据库列表包含重复名称');
+  const systemDatabases = new Set(['information_schema', 'mysql', 'performance_schema', 'sys']);
+  return databases.filter(name => !systemDatabases.has(name.toLowerCase()));
+}
+
+function chooseDatabase(databases, previous, configured, filename) {
+  if (databases.includes(previous)) return previous;
+  if (databases.includes(configured)) return configured;
+  const name = (filename || '').split(/[\\/]/).pop().replace(/\.sql$/i, '').toLowerCase();
+  if (!name) return databases.length === 1 ? databases[0] : '';
+  const matches = databases.filter(db => db.toLowerCase() === name || db.toLowerCase().endsWith(`-${name}`));
+  return matches.length === 1 ? matches[0] : databases.length === 1 ? databases[0] : '';
+}
+
+function matchFilename(databases, filename) {
+  const name = (filename || '').split(/[\\/]/).pop().replace(/\.sql$/i, '').toLowerCase();
+  if (!name) return '';
+  const exact = databases.filter(db => db.toLowerCase() === name);
+  if (exact.length === 1) return exact[0];
+  if (exact.length > 1) return '';
+  const matches = databases.filter(db => ['-', '_'].some(separator => db.toLowerCase().endsWith(`${separator}${name}`)));
+  return matches.length === 1 ? matches[0] : '';
+}
+
+function groupFiles(files, databases) {
+  const groups = new Map();
+  for (const file of files.filter(item => item.enabled)) {
+    if (file.error) throw new Error(`${file.path}：${file.error}`);
+    if (file.mappingError) throw new Error(`${file.path}：${file.mappingError}`);
+    if (file.targets?.length > 1) {
+      for (const target of file.targets) {
+        if (!databases.includes(target.database)) throw new Error(`${file.path}：数据库不可访问：${target.database}`);
+        groups.set(target.database, `${groups.get(target.database) || ''}\n${target.desiredSql}\n;\n`);
+      }
+      continue;
+    }
+    if (!databases.includes(file.database)) throw new Error(`${file.path}：请选择可访问的数据库`);
+    if (file.explicitDatabase && file.explicitDatabase !== file.database) throw new Error(`${file.path}：SQL 中指定的数据库 ${file.explicitDatabase} 与选择不一致`);
+    groups.set(file.database, `${groups.get(file.database) || ''}\n${file.text}\n${file.text.trimEnd().endsWith(';') ? '' : ';'}\n`);
+  }
+  if (!groups.size) throw new Error('请选择至少一个 SQL 文件');
+  return [...groups].map(([database, desiredSql]) => ({ database, desiredSql }));
+}
+
+function databaseFromTemplate(template, path) {
+  const filename = path.split(/[\\/]/).pop().replace(/\.sql$/i, '');
+  const name = template.trim().replaceAll('{fileName}', filename);
+  if (!name || /[{}]/.test(name)) throw new Error('请输入库名，文件名占位符为 {fileName}');
+  if (Array.from(name).length > 64 || /[.\/\\\x00-\x1f\x7f\u{10000}-\u{10ffff}]/u.test(name) || /\s$/.test(name)) throw new Error('生成的库名无效：请勿使用点、路径分隔符或超过 64 个字符');
+  if (['mysql', 'information_schema', 'performance_schema', 'sys'].includes(name.toLowerCase())) throw new Error('不能将系统库作为自动建库目标');
+  return name;
+}
+
+function splitStatements(sql) {
+  const statements = []; let start = 0, quote = '', block = false, lineComment = false;
+  for (let i = 0; i < sql.length; i++) {
+    const c = sql[i], next = sql[i + 1];
+    if (lineComment) { if (c === '\n') lineComment = false; continue; }
+    if (block) { if (c === '*' && next === '/') { block = false; i++; } continue; }
+    if (quote) {
+      if (c === '\\') { i++; continue; }
+      if (c === quote) { if (next === quote) i++; else quote = ''; }
+      continue;
+    }
+    if (c === '/' && next === '*') { block = true; i++; continue; }
+    if (c === '#' || (c === '-' && next === '-' && (i + 2 === sql.length || /\s/.test(sql[i + 2])))) { lineComment = true; if (c === '-') i++; continue; }
+    if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
+    if (c === ';') { statements.push(sql.slice(start, i + 1)); start = i + 1; }
+  }
+  if (quote || block) throw new Error('SQL 包含未结束的字符串或注释');
+  if (sql.slice(start).trim()) statements.push(sql.slice(start));
+  return statements;
+}
+
+function isEmptySchema(sql) {
+  return splitStatements(sql).every(statement => {
+    const code = statement.replace(/^(?:\s+|--[^\n]*(?:\n|$)|#[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*/, '').trim();
+    return !code || /^SET\s+[\s\S]*;?$/i.test(code);
+  });
+}
+
+function detectSQLTargets(sql) {
+  const mapping = new Map(); let active = '', hasExplicit = false, hasUnbound = false, hasTable = false;
+  for (const statement of splitStatements(sql)) {
+    const code = statement.replace(/^(?:\s+|--[^\n]*(?:\n|$)|#[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*/, '');
+    const use = /^USE\s+(?:`((?:``|[^`])+)`|([\w$-]+))\s*;?\s*$/i.exec(code);
+    if (use) { active = (use[1] || use[2]).replaceAll('``', '`'); hasExplicit = true; continue; }
+    if (/^USE\b/i.test(code)) throw new Error('无法识别 SQL 中的 USE 语句');
+    const table = /^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?:`((?:``|[^`])+)`|([\w$-]+))\s*\.\s*)?(?:`(?:``|[^`])+`|[\w$-]+)/i.exec(code);
+    const index = /^CREATE\s+(?:UNIQUE\s+)?INDEX\b/i.test(code);
+    if (!table && !index) {
+      if (/^(?:CREATE|ALTER|DROP|TRUNCATE|RENAME)\b/i.test(code)) throw new Error('结构文件包含暂不支持的数据库对象或变更语句');
+      continue;
+    }
+    if (table) hasTable = true;
+    const database = table && (table[1] || table[2]) ? (table[1] || table[2]).replaceAll('``', '`') : active;
+    if (table && (table[1] || table[2])) hasExplicit = true;
+    if (!database) { hasUnbound = true; continue; }
+    mapping.set(database, `${mapping.get(database) || ''}\n${statement}`);
+  }
+  if (!hasTable) throw new Error('SQL 中未找到可对比的建表语句');
+  if (!hasExplicit) return [];
+  if (hasUnbound) throw new Error('存在未指定数据库的表，请为其添加 USE 或库名前缀');
+  if (!mapping.size) throw new Error('SQL 中未找到可对比的建表语句');
+  return [...mapping].map(([database, desiredSql]) => ({ database, desiredSql }));
+}
+
+async function getTables(query, database) {
+  const sql = `SELECT TABLE_NAME AS table_name FROM information_schema.TABLES WHERE TABLE_SCHEMA = CONVERT(X'${hexSQL(database)}' USING utf8mb4) AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME`;
+  const result = ensureResult(await query({ database, sql, maxRows: 5000 }));
+  const tables = result.rows.map(row => {
+    if (!Array.isArray(row) || typeof row[0] !== 'string' || !row[0]) throw new Error('表名读取失败');
+    return row[0];
+  });
+  if (new Set(tables).size !== tables.length) throw new Error('表清单包含重复名称，已停止对比');
+  return tables;
+}
+
+async function readLowerCaseTableNames(query, database) {
+  const variables = ensureResult(await query({ database, sql: 'SELECT @@lower_case_table_names AS lower_case_table_names', maxRows: 1 }));
+  const raw = variables.rows[0]?.[0];
+  if (raw === null || raw === undefined || !['0', '1', '2'].includes(String(raw))) throw new Error('无法读取 MySQL 表名大小写设置');
+  return Number(raw);
+}
+
+async function readCurrentSchema(query, database, progress = () => {}) {
+  const lowerCaseTableNames = await readLowerCaseTableNames(query, database);
+  const tables = await getTables(query, database);
+  let current = '';
+  for (let index = 0; index < tables.length; index++) {
+    progress(index + 1, tables.length);
+    const result = ensureResult(await query({ database, sql: `SHOW CREATE TABLE ${quoteIdentifier(database)}.${quoteIdentifier(tables[index])}`, maxRows: 1 }));
+    const column = result.columns.findIndex(item => String(item.name).toLowerCase() === 'create table');
+    const ddl = result.rows[0]?.[column];
+    if (column < 0 || result.rows.length !== 1 || typeof ddl !== 'string' || !/^\s*CREATE\s+TABLE\b/i.test(ddl)) {
+      throw new Error(`表 ${tables[index]} 的建表语句不完整`);
+    }
+    current += ddl.replace(/;\s*$/, '') + ';\n\n';
+    if (encoder.encode(current).length > MAX_BYTES) throw new Error('数据库结构超过 3 MiB，原型暂不支持');
+  }
+  const finalTables = await getTables(query, database);
+  if (JSON.stringify(tables) !== JSON.stringify(finalTables)) throw new Error('读取期间表清单发生变化，请重新对比');
+  return { currentSql: current, lowerCaseTableNames, tableCount: tables.length };
+}
+
+if (typeof module !== 'undefined') module.exports = { hexSQL, quoteIdentifier, ensureResult, getTables, getDatabases, chooseDatabase, matchFilename, groupFiles, readCurrentSchema, withTimeout, mysqlConnections, splitStatements, detectSQLTargets, isEmptySchema };
+
+if (typeof document !== 'undefined') {
+  const el = id => document.getElementById(id);
+  const controls = ['connection-picker', 'refresh', 'source-picker'];
+  let file = null, result = null, busy = false, ready = false, databases = [];
+  let folderFiles = null, batch = [], copyTimer, savedMappings = {}, storageAvailable = false, storageQueue = Promise.resolve();
+  const workspaces = new Map();
+  let currentWorkspaceId = '';
+  let workspaceSettings = {}, pendingBindings = {}, settings = { autoCreate: false, template: '{fileName}' }, databasesLoaded = false, lowerCaseTableNames = null;
+  let knownConnectionIds = null, workspaceSaveQueue = Promise.resolve(), restoringWorkspace = true, workspaceSaveScheduled = false;
+  const saveRevisions = new Map();
+  const failedWorkspaceLoads = new Set();
+  let linkedSource = null, sourceError = '';
+
+  function renderLinkedSource() {
+    el('linked-source').hidden = !linkedSource;
+    el('linked-source-path').textContent = linkedSource?.root || '';
+    el('linked-source-path').title = linkedSource?.root || '';
+    el('linked-source-path').classList.toggle('mapping-error', !!sourceError);
+    const select = el('source-branch'), git = linkedSource?.git;
+    select.hidden = !linkedSource || (!git?.available && !linkedSource.branch);
+    select.replaceChildren(new Option(`（工作目录${git?.current ? ` · ${git.current}` : ''}）`, ''));
+    for (const branch of git?.branches || []) select.add(new Option(`（${branch.name}）`, branch.ref));
+    if (linkedSource?.branch && ![...select.options].some(option => option.value === linkedSource.branch)) select.add(new Option(`（${linkedSource.branch.replace(/^refs\/(heads|remotes)\//, '')} · 不可用）`, linkedSource.branch));
+    select.value = linkedSource?.branch || '';
+    select.disabled = busy;
+  }
+  async function updateSourceGit() {
+    if (!linkedSource) return;
+    const info = await window.dbxPlugin.invoke('source/git', { connectionId: currentWorkspaceId }, { timeoutMs: 60000 });
+    const previous = linkedSource.branch || '';
+    linkedSource.git = info; linkedSource.branch = info.selected || '';
+    if (previous !== linkedSource.branch) invalidate();
+    renderLinkedSource();
+  }
+  async function refreshLinkedSource(relink = false) {
+    if (!linkedSource) return;
+    const connectionId = currentWorkspaceId;
+    status('正在刷新本地 SQL…');
+    try {
+      await updateSourceGit();
+      const listing = await window.dbxPlugin.invoke('source/list', { connectionId }, { timeoutMs: 60000 });
+      if (listing.root !== linkedSource.root) throw new Error('来源已变更，请重新关联');
+      const prefix = linkedSource.prefix;
+      const parentParts = listing.files.map(entry => entry.absolutePath.replaceAll('\\', '/').split('/').slice(0, -1));
+      const commonParent = [...(parentParts[0] || [])];
+      while (commonParent.length && parentParts.some(parts => parts.slice(0, commonParent.length).join('/').toLowerCase() !== commonParent.join('/').toLowerCase())) commonParent.pop();
+      const excluded = new Set(linkedSource.removed || []);
+      const byPath = new Map((relink ? [] : folderFiles || []).map(item => [item.path, item]));
+      const legacySourcePath = entry => linkedSource.kind === 'files' ? `files/${entry.absolutePath.replaceAll('\\', '/').split('/').pop()}` : `${prefix}/${entry.path}`;
+      const availablePaths = new Set(listing.files.filter(item => !item.missing).flatMap(item => [item.absolutePath.replaceAll('\\', '/'), legacySourcePath(item)]));
+      const missing = [...byPath.keys()].filter(path => !excluded.has(path) && !availablePaths.has(path));
+      if (missing.length && !linkedSource.branch && (linkedSource.loadedBranch || '') === '') throw new Error(`源文件已不存在：${missing.join('、')}。请移除对应文件后重试`);
+      const loaded = [];
+      for (const entry of listing.files) {
+        const path = entry.absolutePath.replaceAll('\\', '/');
+        const legacyPath = legacySourcePath(entry);
+        if (excluded.has(path) || excluded.has(legacyPath)) { excluded.delete(legacyPath); excluded.add(path); continue; }
+        if (entry.missing) {
+          if (!linkedSource.git?.available) throw new Error(`源文件已不存在：${path}`);
+          loaded.push({ path, relativePath: linkedSource.kind === 'files' ? path.split('/').slice(commonParent.length).join('/') : entry.path, text: '', enabled: false, error: linkedSource.branch ? '所选分支中没有此 SQL 文件' : '工作目录中没有此 SQL 文件', explicitDatabase: '' });
+          continue;
+        }
+        let offset = 0; const chunks = [];
+        for (;;) {
+          const part = await window.dbxPlugin.invoke('source/read', { connectionId, path: entry.path, offset, size: entry.size, modified: entry.modified, commit: listing.commit || '' });
+          const bytes = Uint8Array.from(atob(part.data), char => char.charCodeAt(0));
+          chunks.push(bytes); offset += bytes.length;
+          if (part.eof) break;
+          if (!bytes.length || offset > MAX_BYTES) throw new Error(`SQL 文件读取失败：${path}`);
+        }
+        if (offset !== entry.size) throw new Error(`SQL 文件读取不完整：${path}`);
+        const bytes = new Uint8Array(offset); let position = 0;
+        for (const chunk of chunks) { bytes.set(chunk, position); position += chunk.length; }
+        const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        const old = byPath.get(path) || byPath.get(legacyPath);
+        if (old && old.path === legacyPath && !relink) {
+          const legacyKey = JSON.stringify([currentWorkspaceId, legacyPath]);
+          const key = mappingKey(path);
+          if (!savedMappings[key] && savedMappings[legacyKey]) saveMapping(path, savedMappings[legacyKey]);
+          if (!pendingBindings[key] && pendingBindings[legacyKey]) { pendingBindings[key] = pendingBindings[legacyKey]; persistPendingBindings(); }
+        }
+        const relativePath = linkedSource.kind === 'files' ? path.split('/').slice(commonParent.length).join('/') : entry.path;
+        const item = { path, relativePath, text, enabled: old?.enabled ?? true, issueSignature: old?.issueSignature, error: '', explicitDatabase: '' };
+        try {
+          if (isEmptySchema(text)) { item.enabled = false; item.error = '没有表结构，已排除'; }
+          else {
+            item.targets = detectSQLTargets(text);
+            if (item.targets.length === 1) { item.explicitDatabase = item.targets[0].database; item.text = item.targets[0].desiredSql; }
+          }
+        } catch (error) { item.error = error.message || String(error); }
+        loaded.push(item);
+      }
+      folderFiles = loaded; file = null; batch = []; sourceError = '';
+      linkedSource.removed = [...excluded];
+      linkedSource.loadedBranch = listing.branch || '';
+      linkedSource.commit = listing.commit || '';
+      el('source-summary').hidden = true; el('remove-file').hidden = true;
+      el('folder-source').hidden = false;
+      renderSettings(); remapFiles(); invalidate(); renderLinkedSource();
+      status(`已刷新 ${loaded.length} 个 SQL 文件${listing.commit ? ` · ${listing.commit.slice(0, 8)}` : ''}`);
+      await persistWorkspace();
+    } catch (error) {
+      sourceError = error.message || String(error); invalidate(); renderLinkedSource();
+      throw new Error(`本地 SQL 刷新失败：${sourceError}`);
+    }
+  }
+
+  function workspaceSnapshot() {
+    const prefix = JSON.stringify([currentWorkspaceId]).slice(0, -1) + ',';
+    return {
+      version: 1, connectionId: currentWorkspaceId, file, folderFiles, batch, result, linkedSource, databases: [...databases],
+      sourceName: el('file-name').textContent, sourceMeta: el('file-meta').textContent,
+      sourceVisible: !el('source-summary').hidden, output: el('result-code').textContent,
+      summary: el('summary').textContent, settings: { ...settings },
+      mappings: Object.fromEntries(Object.entries(savedMappings).filter(([key]) => key.startsWith(prefix))),
+      pending: Object.fromEntries(Object.entries(pendingBindings).filter(([key]) => key.startsWith(prefix))),
+    };
+  }
+  function scheduleWorkspaceSave() {
+    if (restoringWorkspace || workspaceSaveScheduled || !currentWorkspaceId) return;
+    workspaceSaveScheduled = true;
+    queueMicrotask(() => { workspaceSaveScheduled = false; void persistWorkspace(); });
+  }
+  async function persistWorkspace() {
+    const connectionId = currentWorkspaceId;
+    if (restoringWorkspace || !connectionId || !knownConnectionIds?.has(connectionId)) return;
+    if (failedWorkspaceLoads.has(connectionId)) { el('workspace-save-state').textContent = '恢复失败，未覆盖'; return; }
+    const snapshot = workspaceSnapshot(); workspaces.set(connectionId, snapshot);
+    const serialized = JSON.stringify(snapshot);
+    const revision = (saveRevisions.get(connectionId) || 0) + 1; saveRevisions.set(connectionId, revision);
+    el('workspace-save-state').textContent = '正在保存…';
+    const task = workspaceSaveQueue.then(async () => {
+      if (!knownConnectionIds.has(connectionId)) return;
+      const bytes = encoder.encode(serialized);
+      if (bytes.length > 64 * 1024 * 1024) throw new Error('工作区快照超过 64 MiB，未保存');
+      const { uploadId } = await window.dbxPlugin.invoke('workspace/begin', { connectionId, size: bytes.length });
+      try {
+        for (let offset = 0; offset < bytes.length; offset += 128 * 1024) {
+          const chunk = bytes.subarray(offset, offset + 128 * 1024); let binary = '';
+          for (let index = 0; index < chunk.length; index += 8192) binary += String.fromCharCode(...chunk.subarray(index, index + 8192));
+          await window.dbxPlugin.invoke('workspace/write', { connectionId, uploadId, offset, data: btoa(binary) });
+        }
+        await window.dbxPlugin.invoke('workspace/commit', { connectionId, uploadId });
+      } catch (error) {
+        try { await window.dbxPlugin.invoke('workspace/cancel', { connectionId, uploadId }); } catch {}
+        throw error;
+      }
+    });
+    workspaceSaveQueue = task.catch(() => {});
+    try {
+      await task;
+      if (currentWorkspaceId === connectionId && saveRevisions.get(connectionId) === revision) el('workspace-save-state').textContent = '已保存';
+    } catch (error) {
+      if (currentWorkspaceId === connectionId) {
+        el('workspace-save-state').textContent = '保存失败';
+        el('storage-hint').hidden = false; el('storage-hint').textContent = `工作区保存失败：${error.message || String(error)}`;
+      }
+    }
+  }
+  async function readWorkspace(connectionId) {
+    let offset = 0, total = null, revision = ''; const chunks = [];
+    for (;;) {
+      const part = await window.dbxPlugin.invoke('workspace/read', { connectionId, offset, revision });
+      if (!part.exists) { if (offset) throw new Error('工作区快照读取中断'); return null; }
+      if (!Number.isInteger(part.size) || part.size <= 0 || part.size > 64 * 1024 * 1024 || (total !== null && total !== part.size)) throw new Error('工作区快照大小无效');
+      total = part.size;
+      if (typeof part.revision !== 'string' || (revision && revision !== part.revision)) throw new Error('工作区快照在读取期间发生变化');
+      revision = part.revision;
+      const data = Uint8Array.from(atob(part.data), char => char.charCodeAt(0));
+      if (!data.length || offset + data.length > total) throw new Error('工作区快照不完整');
+      chunks.push(data); offset += data.length;
+      if (part.eof) break;
+    }
+    if (offset !== total) throw new Error('工作区快照不完整');
+    const bytes = new Uint8Array(total); offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+    const saved = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    if (saved.version !== 1 || saved.connectionId !== connectionId || !Array.isArray(saved.batch) || !Array.isArray(saved.databases) || (saved.folderFiles !== null && !Array.isArray(saved.folderFiles))) throw new Error('工作区快照格式无效');
+    if ((saved.file !== null && (!saved.file || typeof saved.file.name !== 'string' || typeof saved.file.text !== 'string')) || (saved.folderFiles && (saved.folderFiles.length > 1000 || saved.folderFiles.some(item => !item || typeof item.path !== 'string' || typeof item.text !== 'string' || typeof item.enabled !== 'boolean'))) || saved.batch.some(item => !item || typeof item.database !== 'string' || typeof item.desiredSql !== 'string') || (saved.result && (typeof saved.result.sql !== 'string' || typeof saved.output !== 'string'))) throw new Error('工作区文件或结果格式无效');
+    return saved;
+  }
+
+  function comparisonDatabases() {
+    return [...new Set([...databases, ...(folderFiles || (file ? [file] : [])).filter(item => item.autoCreate).map(item => item.database)])];
+  }
+
+  function status(message, error = false) { el('status').textContent = message; el('status-dot').classList.toggle('error', error); }
+  function setBusy(value) { busy = value; controls.forEach(id => { el(id).disabled = value; }); if (value) { closeConnectionMenu(); closeSourceMenu(); } update(); }
+  function update() {
+    let validInput;
+    if (folderFiles) {
+      try { groupFiles(folderFiles, comparisonDatabases()); validInput = true; } catch { validInput = false; }
+    } else validInput = batch.length ? batch.every(item => isEmptySchema(item.desiredSql) || databases.includes(item.database)) : !!el('database').value && !!file && !file.mappingError;
+    el('compare').disabled = busy || !ready || !databasesLoaded || !el('connection').value || !validInput;
+    el('source-picker').disabled = busy || !ready || !el('connection').value;
+    el('workspace-empty').hidden = !!file || !!folderFiles?.length || !!linkedSource;
+    el('remove-file').disabled = busy;
+    el('refresh-source').disabled = busy || !linkedSource;
+    el('source-branch').disabled = busy || !linkedSource;
+    el('database').disabled = busy || (!databases.length && !file?.autoCreate);
+    el('auto-create').disabled = busy || !ready || !currentWorkspaceId;
+    el('database-template').disabled = busy || !ready || !currentWorkspaceId || !settings.autoCreate;
+    el('refresh-databases').disabled = busy || !ready || !el('connection').value;
+    el('refresh-detected').disabled = busy || !ready || !el('connection').value;
+    el('file-mappings').querySelectorAll('input, select').forEach(control => { control.disabled = busy || (control.tagName === 'SELECT' && (control.options.length <= 1 || control.dataset.readonly === 'true')); });
+    el('file-mappings').querySelectorAll('button').forEach(control => { control.disabled = busy; });
+    el('copy').disabled = busy || !result?.sql;
+    el('save').disabled = busy || !result?.sql || !window.dbxPlugin?.capabilities?.fileTransfer?.beginSave;
+  }
+  function invalidate() {
+    result = null; el('summary').textContent = '尚未对比'; el('editor-state').textContent = '待生成';
+    el('result-code').textContent = ''; el('result').hidden = true; el('empty-state').hidden = false;
+    clearTimeout(copyTimer); el('copy-feedback').textContent = ''; update();
+    scheduleWorkspaceSave();
+  }
+  function clearSources() {
+    linkedSource = null; sourceError = ''; renderLinkedSource();
+    file = null; folderFiles = null; batch = [];
+    el('file-name').textContent = '未选择 SQL'; el('file-name').title = '';
+    el('file-meta').textContent = '';
+    el('source-summary').hidden = true; el('remove-file').hidden = true;
+    el('folder-source').hidden = true; el('file-mappings').replaceChildren();
+    el('database').value = '';
+    invalidate(); updateBatchHint();
+  }
+  function renderSQL(text) {
+    if (text.length <= 512 * 1024 && window.sqlHighlighter) {
+      try { el('result-code').innerHTML = window.sqlHighlighter.highlight(text, { language: 'sql' }).value; }
+      catch { el('result-code').textContent = text; }
+    } else el('result-code').textContent = text;
+    el('result').hidden = false; el('empty-state').hidden = true;
+  }
+  async function activateWorkspace() {
+    const nextConnectionId = el('connection').value;
+    setBusy(true);
+    await persistWorkspace();
+    restoringWorkspace = true;
+    currentWorkspaceId = nextConnectionId;
+    let saved = workspaces.get(currentWorkspaceId);
+    try {
+      if (!saved && currentWorkspaceId) {
+        saved = await readWorkspace(currentWorkspaceId);
+        failedWorkspaceLoads.delete(currentWorkspaceId);
+        if (saved) {
+          const prefix = JSON.stringify([currentWorkspaceId]).slice(0, -1) + ',';
+          for (const map of [savedMappings, pendingBindings]) for (const key of Object.keys(map)) if (key.startsWith(prefix)) delete map[key];
+          for (const [map, values] of [[savedMappings, saved.mappings], [pendingBindings, saved.pending]]) {
+            for (const [key, value] of Object.entries(values || {})) if (key.startsWith(prefix) && typeof value === 'string') map[key] = value;
+          }
+          if (saved.settings) workspaceSettings[currentWorkspaceId] = { autoCreate: saved.settings.autoCreate === true, template: typeof saved.settings.template === 'string' ? saved.settings.template : '{fileName}' };
+          workspaces.set(currentWorkspaceId, saved);
+        }
+      }
+    } catch (error) {
+      failedWorkspaceLoads.add(currentWorkspaceId);
+      el('storage-hint').hidden = false; el('storage-hint').textContent = `工作区恢复失败：${error.message || String(error)}`;
+      el('workspace-save-state').textContent = '恢复失败';
+    }
+    settings = { autoCreate: false, template: '{fileName}', ...workspaceSettings[currentWorkspaceId] };
+    databasesLoaded = false; lowerCaseTableNames = null;
+    clearSources();
+    if (saved) {
+      linkedSource = saved.linkedSource || null; sourceError = ''; renderLinkedSource();
+      file = saved.file; folderFiles = saved.folderFiles; batch = saved.batch;
+      if (file && !folderFiles) {
+        const targets = detectSQLTargets(file.text);
+        folderFiles = [{ path: `files/${file.name}`, text: targets.length === 1 ? targets[0].desiredSql : file.text, targets, explicitDatabase: targets.length === 1 ? targets[0].database : '', enabled: true, error: '' }];
+        file = null; batch = [];
+      }
+      el('file-name').textContent = saved.sourceName; el('file-name').title = saved.sourceName;
+      el('file-meta').textContent = saved.sourceMeta;
+      el('source-summary').hidden = true;
+      el('remove-file').hidden = !file;
+      el('folder-source').hidden = !folderFiles;
+    }
+    renderSettings(); setDatabases([]);
+    if (saved?.result) {
+      result = saved.result; renderSQL(saved.output);
+      el('summary').textContent = saved.summary; el('editor-state').textContent = '上次结果';
+    }
+    el('workspace-save-state').textContent = failedWorkspaceLoads.has(currentWorkspaceId) ? '恢复失败，未覆盖' : saved ? '已恢复' : '';
+    if (linkedSource) {
+      try { await updateSourceGit(); }
+      catch (error) { sourceError = error.message || String(error); renderLinkedSource(); status(`读取分支信息失败：${sourceError}`, true); }
+    }
+    restoringWorkspace = false; setBusy(false);
+    const connection = el('connection'), selected = connection.options[connection.selectedIndex];
+    el('connection-hint').hidden = !!selected?.value;
+    if (selected?.dataset.connected === 'false') {
+      status('连接尚未打开，请先在 DBX 中双击连接', true); showConnectionNotice(); return;
+    }
+    await loadDatabases();
+  }
+  function closeConnectionMenu() {
+    el('connection-menu').hidden = true;
+    el('connection-picker').setAttribute('aria-expanded', 'false');
+  }
+  function closeSourceMenu() {
+    el('source-menu').hidden = true;
+    el('source-picker').setAttribute('aria-expanded', 'false');
+  }
+  function showConnectionNotice() {
+    const dialog = el('connection-dialog');
+    if (!dialog.open) {
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else status('请先在 DBX 中双击连接，连接成功后刷新数据库', true);
+    }
+  }
+  function renderConnections() {
+    const select = el('connection'), selected = select.options[select.selectedIndex];
+    el('connection-label').textContent = selected?.textContent || '选择 MySQL 连接';
+    el('connection-selected-dot').hidden = !selected?.value || selected.dataset.connected !== 'true';
+    const menu = el('connection-menu'); menu.replaceChildren();
+    for (const option of [...select.options].filter(item => item.value)) {
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'connection-option';
+      button.setAttribute('role', 'option'); button.setAttribute('aria-selected', String(option.value === select.value));
+      const name = document.createElement('span'); name.className = 'connection-name'; name.textContent = option.textContent;
+      button.append(name);
+      if (option.dataset.connected === 'true') {
+        const dot = document.createElement('span'); dot.className = 'connection-dot'; dot.setAttribute('aria-label', '已连接'); button.append(dot);
+      }
+      button.addEventListener('click', () => {
+        select.value = option.value; closeConnectionMenu(); renderConnections();
+        select.dispatchEvent(new Event('change'));
+      });
+      button.addEventListener('keydown', event => {
+        const options = [...menu.querySelectorAll('.connection-option')], index = options.indexOf(button);
+        if (event.key === 'Escape') { event.preventDefault(); closeConnectionMenu(); el('connection-picker').focus(); }
+        else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+          event.preventDefault();
+          const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : event.key === 'ArrowDown' ? (index + 1) % options.length : (index - 1 + options.length) % options.length;
+          options[next]?.focus();
+        }
+      });
+      menu.append(button);
+    }
+    if (!menu.children.length) { const item = document.createElement('div'); item.className = 'connection-option'; item.textContent = '没有可用连接'; menu.append(item); }
+  }
+  function updateBatchHint() {
+    if (folderFiles) {
+      const selected = folderFiles.filter(item => item.enabled);
+      const missing = selected.filter(item => item.targets?.length > 1 ? item.targets.some(target => !databases.includes(target.database)) : item.error || item.mappingError || !comparisonDatabases().includes(item.database) || (item.explicitDatabase && item.explicitDatabase !== item.database));
+      el('single-database').hidden = true; el('detected-databases').hidden = true;
+      el('batch-hint').textContent = `已选 ${selected.length}/${folderFiles.length} 个文件${missing.length ? `，${missing.length} 个需要处理` : ''}`;
+      return;
+    }
+    const missing = batch.filter(item => !isEmptySchema(item.desiredSql) && !databases.includes(item.database));
+    const empty = batch.filter(item => isEmptySchema(item.desiredSql));
+    el('single-database').hidden = !file || batch.length > 0;
+    el('detected-databases').hidden = batch.length === 0;
+    el('detected-hint').textContent = batch.length ? (!el('connection').value ? `已识别 ${batch.length} 个库，请选择连接` : missing.length ? `已识别 ${batch.length} 个库；不可访问：${missing.map(item => item.database).join('、')}` : `已识别 ${batch.length} 个库${empty.length ? `；空结构跳过：${empty.map(item => item.database).join('、')}` : ''}`) : '';
+  }
+  function mappingKey(path) {
+    let normalized = path.replaceAll('\\', '/');
+    if (/^(?:[a-z]:\/|\/\/)/i.test(normalized)) normalized = normalized.toLowerCase();
+    return JSON.stringify([currentWorkspaceId || el('connection').value, normalized]);
+  }
+  function existingDatabase(name) {
+    if (databases.includes(name)) return name;
+    if (lowerCaseTableNames === 1 || lowerCaseTableNames === 2) return databases.find(database => database.toLowerCase() === name?.toLowerCase()) || '';
+    return '';
+  }
+  function renderSettings() {
+    el('auto-create').checked = settings.autoCreate;
+    el('database-template').value = settings.template;
+    el('auto-create-options').hidden = !settings.autoCreate;
+    const path = file?.name || folderFiles?.[0]?.path || 'example.sql';
+    try {
+      const name = databaseFromTemplate(settings.template, path);
+      el('database-template-preview').textContent = `${path.split('/').pop()} → ${name}`;
+      el('database-template-error').hidden = true;
+    } catch (error) {
+      el('database-template-preview').textContent = '';
+      el('database-template-error').textContent = error.message;
+      el('database-template-error').hidden = !settings.autoCreate;
+    }
+  }
+  function resolveMapping(path) {
+    let autoCandidate = '', templateExisting = '', templateError = '';
+    if (settings.autoCreate && databasesLoaded) {
+      try {
+        const name = databaseFromTemplate(settings.template, path);
+        templateExisting = existingDatabase(name);
+        if (!templateExisting) autoCandidate = name;
+      } catch (error) { templateError = error.message; }
+    }
+    const resolved = (database, autoCreate = false, extra = {}) => ({ database, autoCreate, autoCandidate, generated: autoCreate, mappingError: database ? '' : templateError, savedMissing: '', ...extra });
+    const saved = savedMappings[mappingKey(path)];
+    if (saved) return resolved(existingDatabase(saved), false, { savedMissing: databasesLoaded && !existingDatabase(saved) ? saved : '' });
+    const autoChoice = savedMappings[autoChoiceKey(path)];
+    if (autoChoice && databasesLoaded && existingDatabase(autoChoice)) {
+      const database = existingDatabase(autoChoice); saveMapping(path, database); return resolved(database);
+    }
+    const pending = pendingBindings[mappingKey(path)];
+    if (pending && databasesLoaded && existingDatabase(pending)) {
+      const database = existingDatabase(pending);
+      saveMapping(path, database);
+      delete pendingBindings[mappingKey(path)]; persistPendingBindings();
+      return resolved(database);
+    }
+    if (autoChoice && autoCandidate) return resolved(autoCandidate, true);
+    const matched = matchFilename(databases, path);
+    if (matched) return resolved(matched);
+    if (templateExisting) { saveMapping(path, templateExisting); return resolved(templateExisting); }
+    return resolved(autoCandidate, !!autoCandidate);
+  }
+  function changeSettings() {
+    if (!currentWorkspaceId) return;
+    settings = { autoCreate: el('auto-create').checked, template: el('database-template').value };
+    workspaceSettings[currentWorkspaceId] = { ...settings };
+    if (storageAvailable) {
+      const snapshot = { ...workspaceSettings };
+      storageQueue = storageQueue.then(() => window.dbxPlugin.storage.set('workspace-settings-v1', snapshot)).catch(error => {
+        el('storage-hint').hidden = false; el('storage-hint').textContent = `工作区设置保存失败：${error.message || String(error)}`;
+      });
+    }
+    renderSettings(); restoreSingleMapping(); remapFiles(); invalidate(); updateBatchHint();
+  }
+  function persistPendingBindings() {
+    scheduleWorkspaceSave();
+    if (!storageAvailable) return;
+    const snapshot = { ...pendingBindings };
+    storageQueue = storageQueue.then(() => window.dbxPlugin.storage.set('pending-database-bindings-v1', snapshot)).catch(error => {
+      el('storage-hint').hidden = false; el('storage-hint').textContent = `自动建库绑定保存失败：${error.message || String(error)}`;
+    });
+  }
+  function autoChoiceKey(path) { return JSON.stringify([...JSON.parse(mappingKey(path)), 'create']); }
+  function saveMapping(path, database, autoCreate = false) {
+    const key = mappingKey(path);
+    const autoKey = autoChoiceKey(path);
+    delete savedMappings[key]; delete savedMappings[autoKey];
+    if (database) savedMappings[autoCreate ? autoKey : key] = database;
+    if (!autoCreate && database && pendingBindings[key]) { delete pendingBindings[key]; persistPendingBindings(); }
+    scheduleWorkspaceSave();
+    if (storageAvailable) {
+      const snapshot = { ...savedMappings };
+      storageQueue = storageQueue.then(() => window.dbxPlugin.storage.set('file-database-mappings-v1', snapshot)).catch(error => {
+        el('storage-hint').hidden = false; el('storage-hint').textContent = `映射保存失败：${error.message || String(error)}`;
+      });
+    }
+  }
+  function restoreSingleMapping() {
+    if (!file) return;
+    Object.assign(file, resolveMapping(`files/${file.name}`));
+    const select = el('database');
+    select.replaceChildren(new Option('选择数据库', ''));
+    for (const name of databases) select.add(new Option(name, name));
+    if (file.autoCreate) select.add(new Option(`${file.database}（自动建库）`, file.database));
+    select.value = file.database;
+    el('single-mapping-error').hidden = !file.mappingError && !file.savedMissing;
+    el('single-mapping-error').textContent = file.mappingError || (file.savedMissing ? `已保存的数据库 ${file.savedMissing} 不可访问，请重新选择` : '');
+  }
+  function mappingIssue(item) {
+    if (item.error) return item.error;
+    if (!item.path.replaceAll('\\', '/').split('/').pop().replace(/\.sql$/i, '').trim()) return 'SQL 文件名无效';
+    if (!databasesLoaded) return '';
+    if (item.targets?.length > 1) {
+      const missing = item.targets.filter(target => !databases.includes(target.database));
+      return missing.length ? `数据库不可访问：${missing.map(target => target.database).join('、')}` : '';
+    }
+    return item.mappingError || (item.savedMissing ? `已保存的数据库 ${item.savedMissing} 不可访问，请重新选择` : '') || (item.explicitDatabase && item.database && item.explicitDatabase !== item.database ? `SQL 指定了 ${item.explicitDatabase}，请保持一致` : '') || (!item.database ? '请选择目标数据库' : '');
+  }
+  function renderMappings() {
+    if (!folderFiles) return;
+    if (!el('source-summary').hidden) el('file-meta').textContent = `${folderFiles.length} 个 SQL 文件`;
+    const list = el('file-mappings'); list.replaceChildren();
+    for (const item of folderFiles) {
+      const row = document.createElement('div'); row.className = `mapping-row${item.enabled ? '' : ' excluded'}`;
+      if (item.autoCreate) row.classList.add('auto-create-selected');
+      const label = document.createElement('label'); label.className = 'mapping-label';
+      const check = document.createElement('input'); check.type = 'checkbox'; check.checked = item.enabled;
+      const name = document.createElement('span'); name.className = 'mapping-name'; name.textContent = item.relativePath || item.path.replaceAll('\\', '/').split('/').pop(); name.title = item.path;
+      label.append(check, name); row.append(label);
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'icon-button remove-file';
+      remove.title = `移除 ${name.textContent}`; remove.setAttribute('aria-label', remove.title);
+      remove.append(el('remove-icon').content.cloneNode(true));
+      remove.addEventListener('click', () => {
+        if (linkedSource) linkedSource.removed = [...new Set([...(linkedSource.removed || []), item.path])];
+        folderFiles = folderFiles.filter(entry => entry !== item);
+        invalidate(); renderMappings();
+        status(`已移除 ${name.textContent}`);
+      });
+      const select = document.createElement('select'); select.setAttribute('aria-label', `${item.path} 的目标数据库`);
+      select.add(new Option(databases.length ? '选择数据库' : '请先选择连接', ''));
+      for (const db of databases) select.add(new Option(db, db));
+      if (item.autoCandidate) {
+        const option = new Option(`${item.autoCandidate}（自动建库）`, item.autoCandidate); option.dataset.create = 'true'; select.add(option);
+      }
+      select.value = item.database;
+      select.addEventListener('change', () => {
+        saveMapping(item.path, select.value, select.options[select.selectedIndex]?.dataset.create === 'true');
+        remapFiles(); invalidate();
+      });
+      check.addEventListener('change', () => { item.enabled = check.checked; invalidate(); renderMappings(); });
+      if (item.targets?.length > 1) {
+        select.replaceChildren(new Option(item.targets.map(target => `${target.database}${databases.includes(target.database) ? '' : '（不可访问）'}`).join('、'), ''));
+        select.dataset.readonly = 'true'; select.title = 'SQL 中明确指定了多个数据库';
+        row.append(select);
+      } else row.append(select);
+      select.title ||= select.options[select.selectedIndex]?.textContent || '选择数据库';
+      row.append(remove);
+      const issue = mappingIssue(item);
+      if (issue) { row.classList.add('has-error'); row.title = issue; select.title = issue; name.title = `${item.path}\n${issue}`; select.setAttribute('aria-invalid', 'true'); }
+      list.append(row);
+    }
+    updateBatchHint(); update();
+  }
+  function remapFiles() {
+    if (!folderFiles) return;
+    for (const item of folderFiles) {
+      if (item.targets?.length > 1) { item.autoCreate = false; item.mappingError = ''; }
+      else Object.assign(item, resolveMapping(item.path));
+      const issue = mappingIssue(item);
+      if (issue && issue !== item.issueSignature) item.enabled = false;
+      if (databasesLoaded || item.error) item.issueSignature = issue;
+    }
+    renderMappings();
+  }
+  function setDatabases(list, previous = '') {
+    databases = list;
+    const select = el('database');
+    select.replaceChildren(new Option(list.length ? '选择数据库' : '没有可用数据库', ''));
+    for (const name of list) select.add(new Option(name, name));
+    const connection = el('connection');
+    const configured = connection.options[connection.selectedIndex]?.dataset.database || '';
+    select.value = chooseDatabase(list, previous, configured, file?.name);
+    restoreSingleMapping();
+    remapFiles();
+    updateBatchHint();
+    update();
+  }
+  async function loadDatabases(previous = '') {
+    const connectionId = el('connection').value;
+    databasesLoaded = false;
+    if (!connectionId) { setDatabases([]); el('database').replaceChildren(new Option('请先选择连接', '')); return; }
+    setBusy(true); status('正在读取数据库列表，首次访问需要授权');
+    try {
+      const query = options => window.dbxPlugin.queryData({ ...options, connectionId, timeoutMs: 60000 });
+      const list = await getDatabases(query);
+      lowerCaseTableNames = await readLowerCaseTableNames(query);
+      databasesLoaded = true;
+      const connection = el('connection');
+      if (connection.value === connectionId && connection.options[connection.selectedIndex]) { connection.options[connection.selectedIndex].dataset.connected = 'true'; renderConnections(); }
+      setDatabases(list, previous);
+      if (!list.length) status(settings.autoCreate ? '未发现业务数据库，可生成建库脚本' : '未发现可访问的数据库，请检查连接权限', !settings.autoCreate);
+      else status(`已读取 ${list.length} 个数据库`);
+    } catch (error) {
+      databasesLoaded = false;
+      setDatabases([]);
+      el('database').replaceChildren(new Option('读取失败，请刷新', ''));
+      const message = error?.message || String(error);
+      status(/Connection is not open/i.test(message) ? '连接尚未打开，请先在 DBX 中打开连接，再刷新数据库' : `读取数据库失败：${message}`, true);
+      if (/Connection is not open/i.test(message)) showConnectionNotice();
+    } finally { setBusy(false); }
+  }
+  async function loadConnections() {
+    const bridge = window.dbxPlugin;
+    if (!bridge?.capabilities?.connectionsApi || !bridge?.capabilities?.dataApi) throw new Error('当前 DBX 不支持连接列表或只读查询接口');
+    const connections = await withTimeout(bridge.getConnections(), '读取连接超时，请关闭插件工作台后重试');
+    if (!Array.isArray(connections) || connections.some(item => !item || typeof item.id !== 'string' || !item.id)) throw new Error('获取连接列表失败');
+    knownConnectionIds = new Set(connections.map(item => item.id));
+    try {
+      await workspaceSaveQueue;
+      await bridge.invoke('workspace/prune', { connectionIds: [...knownConnectionIds] });
+      for (const id of workspaces.keys()) if (!knownConnectionIds.has(id)) { workspaces.delete(id); saveRevisions.delete(id); failedWorkspaceLoads.delete(id); }
+      let changed = false;
+      for (const id of Object.keys(workspaceSettings)) if (!knownConnectionIds.has(id)) { delete workspaceSettings[id]; changed = true; }
+      for (const map of [savedMappings, pendingBindings]) {
+        for (const key of Object.keys(map)) {
+          let id;
+          try { id = JSON.parse(key)[0]; } catch { id = null; }
+          if (!knownConnectionIds.has(id)) { delete map[key]; changed = true; }
+        }
+      }
+      if (changed && storageAvailable) {
+        const values = [['workspace-settings-v1', { ...workspaceSettings }], ['file-database-mappings-v1', { ...savedMappings }], ['pending-database-bindings-v1', { ...pendingBindings }]];
+        storageQueue = storageQueue.then(async () => { for (const [key, value] of values) await bridge.storage.set(key, value); });
+        await storageQueue;
+      }
+    } catch (error) {
+      storageQueue = storageQueue.catch(() => {});
+      el('storage-hint').hidden = false; el('storage-hint').textContent = `工作区清理未完成：${error.message || String(error)}`;
+    }
+    const select = el('connection'), previous = select.value;
+    select.replaceChildren(new Option('选择 MySQL 连接', ''));
+    const candidates = mysqlConnections(connections);
+    for (const item of candidates) {
+      const option = new Option(item.name || item.id, item.id);
+      option.dataset.database = item.database || '';
+      const connected = item.connected ?? item.isConnected;
+      if (typeof connected === 'boolean') option.dataset.connected = String(connected);
+      select.add(option);
+    }
+    if ([...select.options].some(option => option.value === previous)) select.value = previous;
+    renderConnections();
+    if (!connections.length) status('DBX 未返回任何连接，请确认已保存连接后刷新', true);
+    else if (!candidates.length) status(`DBX 返回 ${connections.length} 个连接，但没有 MySQL 类型连接`, true);
+    else status(`找到 ${candidates.length} 个 MySQL 连接；首次对比时将请求只读授权`);
+    if (select.value !== currentWorkspaceId) await activateWorkspace();
+    else update();
+  }
+  async function saveFile() {
+    const transfer = window.dbxPlugin.fileTransfer, bytes = encoder.encode(result.sql);
+    const target = await transfer.beginSave({ name: `schema-diff-${new Date().toISOString().slice(0, 10)}.sql`, contentType: 'application/sql', size: bytes.length });
+    if (!target) return;
+    try {
+      const chunkSize = Math.min(target.chunkBytes || 256 * 1024, 256 * 1024);
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) await transfer.write(target.handleId, offset, bytes.slice(offset, offset + chunkSize));
+      await transfer.finish(target.handleId); status('SQL 文件已保存');
+    } catch (error) { await transfer.cancel(target.handleId); throw error; }
+  }
+  el('connection-picker').addEventListener('click', () => {
+    if (!el('connection-menu').hidden) { closeConnectionMenu(); return; }
+    renderConnections(); el('connection-menu').hidden = false; el('connection-picker').setAttribute('aria-expanded', 'true');
+  });
+  el('connection-picker').addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault(); renderConnections(); el('connection-menu').hidden = false; el('connection-picker').setAttribute('aria-expanded', 'true');
+      const options = el('connection-menu').querySelectorAll('button'); options[event.key === 'ArrowDown' ? 0 : options.length - 1]?.focus();
+    } else if (event.key === 'Escape') closeConnectionMenu();
+  });
+  document.addEventListener('click', event => { if (!event.target.closest('.connection-control')) closeConnectionMenu(); });
+  document.addEventListener('focusin', event => { if (!event.target.closest('.connection-control')) closeConnectionMenu(); });
+  el('source-picker').addEventListener('click', () => {
+    if (!el('source-menu').hidden) { closeSourceMenu(); return; }
+    el('source-menu').hidden = false; el('source-picker').setAttribute('aria-expanded', 'true');
+  });
+  el('source-picker').addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault(); el('source-menu').hidden = false; el('source-picker').setAttribute('aria-expanded', 'true');
+      const options = el('source-menu').querySelectorAll('button'); options[event.key === 'ArrowDown' ? 0 : options.length - 1].focus();
+    } else if (event.key === 'Escape') closeSourceMenu();
+  });
+  el('source-menu').addEventListener('keydown', event => {
+    const options = [...el('source-menu').querySelectorAll('button')], index = options.indexOf(document.activeElement);
+    if (event.key === 'Escape') { event.preventDefault(); closeSourceMenu(); el('source-picker').focus(); }
+    else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1 : event.key === 'ArrowDown' ? (index + 1) % options.length : (index - 1 + options.length) % options.length;
+      options[next].focus();
+    }
+  });
+  document.addEventListener('click', event => { if (!event.target.closest('.source-actions')) closeSourceMenu(); });
+  document.addEventListener('focusin', event => { if (!event.target.closest('.source-actions')) closeSourceMenu(); });
+  el('dialog-close').addEventListener('click', () => el('connection-dialog').close());
+  el('dialog-retry').addEventListener('click', async () => { el('connection-dialog').close(); await loadDatabases(); });
+  el('connection').addEventListener('change', activateWorkspace);
+  el('auto-create').addEventListener('change', changeSettings);
+  el('database-template').addEventListener('input', changeSettings);
+  el('remove-file').addEventListener('click', () => { const name = file?.name; clearSources(); status(`已移除 ${name || 'SQL 文件'}`); });
+  async function linkLocalSource(kind) {
+    closeSourceMenu(); if (!currentWorkspaceId || busy) return;
+    setBusy(true);
+    try {
+      const selection = await window.dbxPlugin.invoke(kind === 'files' ? 'source/pick-files' : 'source/pick', { connectionId: currentWorkspaceId }, { timeoutMs: 300000 });
+      if (!selection) return;
+      linkedSource = { root: selection.root, kind: selection.kind, prefix: kind === 'files' ? 'files' : selection.root.replaceAll('\\', '/').replace(/\/$/, '').split('/').pop() || 'SQL', removed: [] };
+      await refreshLinkedSource(true);
+    } catch (error) { status(error.message || String(error), true); }
+    finally { setBusy(false); }
+  }
+  el('link-files').addEventListener('click', () => linkLocalSource('files'));
+  el('link-folder').addEventListener('click', () => linkLocalSource('directory'));
+  el('refresh-source').addEventListener('click', async () => {
+    if (!linkedSource || busy) return;
+    setBusy(true);
+    try { await refreshLinkedSource(); } catch (error) { status(error.message || String(error), true); }
+    finally { setBusy(false); }
+  });
+  el('source-branch').addEventListener('change', async () => {
+    if (!linkedSource || busy) return;
+    const branch = el('source-branch').value;
+    setBusy(true);
+    try {
+      const info = await window.dbxPlugin.invoke('source/branch', { connectionId: currentWorkspaceId, branch }, { timeoutMs: 60000 });
+      linkedSource.git = info; linkedSource.branch = info.selected || '';
+      invalidate(); renderLinkedSource();
+      await persistWorkspace();
+      await refreshLinkedSource();
+    } catch (error) { status(error.message || String(error), true); renderLinkedSource(); }
+    finally { setBusy(false); }
+  });
+  el('database').addEventListener('change', () => {
+    if (file && !folderFiles && !batch.length && el('connection').value) {
+      saveMapping(`files/${file.name}`, file.generated && el('database').value === file.database ? '' : el('database').value);
+      restoreSingleMapping();
+    }
+    invalidate();
+  });
+  el('refresh-databases').addEventListener('click', async () => { const previous = el('database').value; invalidate(); await loadDatabases(previous); });
+  el('refresh-detected').addEventListener('click', async () => { invalidate(); await loadDatabases(); });
+  el('refresh').addEventListener('click', async () => { setBusy(true); try { if (!window.dbxPlugin) throw new Error('请在 DBX 插件工作台中打开'); await withTimeout(window.dbxPlugin.ready, 'DBX 插件初始化超时，请关闭工作台后重试'); ready = true; await loadConnections(); } catch (error) { status(error.message || String(error), true); } finally { setBusy(false); } });
+  let lastConnectionRefresh = 0;
+  async function refreshVisibleConnections() {
+    if (!ready || busy || document.visibilityState === 'hidden' || Date.now() - lastConnectionRefresh < 5000) return;
+    lastConnectionRefresh = Date.now(); setBusy(true);
+    try { await loadConnections(); } catch (error) { status(`连接刷新失败：${error.message || String(error)}`, true); }
+    finally { setBusy(false); }
+  }
+  window.addEventListener('focus', refreshVisibleConnections);
+  document.addEventListener('visibilitychange', refreshVisibleConnections);
+  el('compare').addEventListener('click', async () => {
+    const connectionId = el('connection').value;
+    if (linkedSource) {
+      setBusy(true);
+      try { await refreshLinkedSource(); }
+      catch (error) { status(error.message || String(error), true); setBusy(false); return; }
+      setBusy(false);
+    }
+    let targets;
+    try { targets = folderFiles ? groupFiles(folderFiles, comparisonDatabases()) : batch.length ? batch : [{ database: el('database').value, desiredSql: file.text }]; }
+    catch (error) { status(error.message || String(error), true); return; }
+    invalidate(); setBusy(true); status('正在读取数据库结构...');
+    try {
+      const query = options => window.dbxPlugin.queryData({ ...options, connectionId, timeoutMs: 60000 });
+      const plannedCreates = new Set((folderFiles || (file ? [file] : [])).filter(item => item.autoCreate).map(item => item.database));
+      const autoBindings = (folderFiles || (file ? [file] : [])).filter(item => item.autoCreate && item.enabled !== false).map(item => [item.path || `files/${item.name}`, item.database]);
+      const createdNames = new Set();
+      const available = await getDatabases(query);
+      databasesLoaded = true; setDatabases(available);
+      let statements = 0, skipped = 0, tableCount = 0, created = 0; const parts = [], emptyDatabases = [];
+      for (const [position, target] of targets.entries()) {
+        const database = existingDatabase(target.database) || target.database;
+        const { desiredSql } = target;
+        if (batch.length && isEmptySchema(desiredSql)) { emptyDatabases.push(database); continue; }
+        const createDatabase = !databases.includes(database) && settings.autoCreate && plannedCreates.has(database);
+        if (!databases.includes(database) && !createDatabase) throw new Error(`数据库不可访问：${database}`);
+        const current = createDatabase ? { currentSql: '', tableCount: 0, lowerCaseTableNames: await readLowerCaseTableNames(query) } : await readCurrentSchema(query, database, (index, count) => status(`正在读取 ${database}（${position + 1}/${targets.length}）：${index}/${count} 张表`));
+        if (encoder.encode(current.currentSql).length + encoder.encode(desiredSql).length > MAX_BYTES) throw new Error(`${database} 的结构 SQL 总大小超过 3 MiB`);
+        status(`正在对比 ${database}（${position + 1}/${targets.length}）`);
+        const request = { database, desiredSql, currentSql: current.currentSql, lowerCaseTableNames: current.lowerCaseTableNames };
+        if (encoder.encode(JSON.stringify(request)).length > 1900 * 1024) throw new Error(`${database} 的结构数据超过 DBX 消息大小限制`);
+        let difference;
+        try { difference = await window.dbxPlugin.invoke('schema/diff', request, { timeoutMs: 60000 }); }
+        catch (error) { throw new Error(`${database}：${error.message || String(error)}`); }
+        if (!difference || typeof difference.sql !== 'string') throw new Error(`${database} 的差异计算返回无效结果`);
+        tableCount += current.tableCount; statements += difference.statements; skipped += difference.skipped;
+        if (createDatabase) {
+          parts.push(`CREATE DATABASE IF NOT EXISTS ${quoteIdentifier(database)};\n\n${difference.sql.trimEnd()}`);
+          statements++; created++;
+          createdNames.add(database);
+        } else if (difference.sql) parts.push(difference.sql.trimEnd());
+      }
+      for (const [path, database] of autoBindings) {
+        if (createdNames.has(database)) pendingBindings[mappingKey(path)] = database;
+      }
+      if (createdNames.size) persistPendingBindings();
+      result = { sql: parts.join('\n\n') + (parts.length ? '\n' : ''), statements, skipped };
+      const text = result.sql || (emptyDatabases.length === targets.length ? '-- 未对比：所有目标均未定义表结构 --' : '-- 已对比的数据库未发现结构差异 --');
+      renderSQL(text);
+      el('summary').textContent = `${targets.length - emptyDatabases.length} 个库 · ${tableCount} 张表 · ${result.statements} 条变更 · ${result.skipped} 条跳过${created ? ` · ${created} 个待建库` : ''}${emptyDatabases.length ? ` · ${emptyDatabases.length} 个库未对比` : ''}`;
+      el('editor-state').textContent = result.sql ? '待审核' : emptyDatabases.length === targets.length ? '未对比' : '无差异';
+      status(emptyDatabases.length ? `空结构未对比：${emptyDatabases.join('、')}${result.skipped ? '；存在被跳过的变更，请审核' : ''}` : result.skipped ? '对比完成，存在被跳过的变更，请审核' : '对比完成');
+      scheduleWorkspaceSave();
+    } catch (error) { status(error.message || String(error), true); } finally { setBusy(false); }
+  });
+  el('save').addEventListener('click', async () => { try { await saveFile(); } catch (error) { status(error.message || String(error), true); } });
+  el('copy').addEventListener('click', async () => {
+    try {
+      await window.dbxPlugin.clipboard.writeText(result.sql);
+      clearTimeout(copyTimer); el('copy-feedback').textContent = '复制成功'; status('SQL 已复制到剪贴板');
+      copyTimer = setTimeout(() => { el('copy-feedback').textContent = ''; }, 4000);
+    } catch (error) { el('copy-feedback').textContent = ''; status(`复制失败：${error.message || String(error)}`, true); }
+  });
+  (async () => { try {
+    if (!window.dbxPlugin) throw new Error('请在 DBX 插件工作台中打开');
+    await withTimeout(window.dbxPlugin.ready, 'DBX 插件初始化超时，请关闭工作台后重试');
+    storageAvailable = !!window.dbxPlugin.capabilities?.storage && !!window.dbxPlugin.storage;
+    if (storageAvailable) {
+      try {
+        const stored = await withTimeout(window.dbxPlugin.storage.get('file-database-mappings-v1'), '读取映射缓存超时');
+        if (stored && typeof stored === 'object' && !Array.isArray(stored)) savedMappings = Object.fromEntries(Object.entries(stored).filter(([, value]) => typeof value === 'string'));
+        const storedSettings = await withTimeout(window.dbxPlugin.storage.get('workspace-settings-v1'), '读取工作区设置超时');
+        if (storedSettings && typeof storedSettings === 'object' && !Array.isArray(storedSettings)) {
+          workspaceSettings = Object.fromEntries(Object.entries(storedSettings).filter(([, value]) => value && typeof value === 'object').map(([key, value]) => [key, { autoCreate: value.autoCreate === true, template: typeof value.template === 'string' ? value.template : '{fileName}' }]));
+        }
+        const pending = await withTimeout(window.dbxPlugin.storage.get('pending-database-bindings-v1'), '读取自动建库绑定超时');
+        if (pending && typeof pending === 'object' && !Array.isArray(pending)) pendingBindings = Object.fromEntries(Object.entries(pending).filter(([, value]) => typeof value === 'string'));
+      } catch (error) { storageAvailable = false; el('storage-hint').hidden = false; el('storage-hint').textContent = `无法读取映射缓存：${error.message || String(error)}`; }
+    } else { el('storage-hint').hidden = false; el('storage-hint').textContent = 'DBX 前端存储不可用，工作区配置将随本地快照保存。'; }
+    ready = true; await loadConnections();
+  } catch (error) { el('connection').replaceChildren(new Option('读取连接失败', '')); status(error.message || String(error), true); } finally { update(); } })();
+}
+
+</script>
+</body>
+</html>
