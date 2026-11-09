@@ -314,18 +314,6 @@ function mountSchemaDiff() {
     if (previous !== linkedSource.branch) invalidate();
     renderLinkedSource();
   }
-  async function fetchSource(all) {
-    if (!linkedSource || (all && !linkedSource.git?.available) || (!all && !linkedSource.branch?.startsWith('refs/remotes/'))) return;
-    status('正在获取远程分支…');
-    try {
-      await window.dbxPlugin.invoke('source/fetch', { connectionId: currentWorkspaceId, fetchAll: all }, { timeoutMs: 300000 });
-    } catch (error) {
-      invalidate();
-      const dialog = el('fetch-dialog');
-      if (!dialog.open && typeof dialog.showModal === 'function') dialog.showModal();
-      throw new Error('获取远程分支失败，请检查网络和认证配置');
-    }
-  }
   async function refreshLinkedSource(relink = false) {
     if (!linkedSource) return;
     const connectionId = currentWorkspaceId;
@@ -947,7 +935,6 @@ function mountSchemaDiff() {
   document.addEventListener('click', event => { if (!event.target.closest('.source-actions')) closeSourceMenu(); });
   document.addEventListener('focusin', event => { if (!event.target.closest('.source-actions')) closeSourceMenu(); });
   el('dialog-close').addEventListener('click', () => el('connection-dialog').close());
-  el('fetch-dialog-close').addEventListener('click', () => el('fetch-dialog').close());
   el('open-settings').addEventListener('click', () => {
     closeChoice(); closeConnectionMenu(); closeSourceMenu(); renderSettings();
     el('settings-dialog').showModal();
@@ -975,7 +962,7 @@ function mountSchemaDiff() {
   el('refresh-source').addEventListener('click', async () => {
     if (!linkedSource || busy) return;
     setBusy(true);
-    try { await fetchSource(true); await refreshLinkedSource(); } catch (error) { status(error.message || String(error), true); }
+    try { await refreshLinkedSource(); } catch (error) { status(error.message || String(error), true); }
     finally { setBusy(false); }
   });
   el('source-branch').addEventListener('change', async () => {
@@ -1026,7 +1013,7 @@ function mountSchemaDiff() {
     const connectionId = el('connection').value;
     if (linkedSource) {
       setBusy(true);
-      try { await fetchSource(false); await refreshLinkedSource(); }
+      try { await refreshLinkedSource(); }
       catch (error) { status(error.message || String(error), true); setBusy(false); return; }
       setBusy(false);
     }
