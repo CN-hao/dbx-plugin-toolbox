@@ -1,6 +1,7 @@
 package schemadiff
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -9,12 +10,57 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	git "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
 )
+
+func fetchGitSource(source sourceConfig, all bool) error {
+	repository, _, err := sourceRepository(source)
+	if errors.Is(err, git.ErrRepositoryNotExists) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("无法定位 Git 仓库，请检查关联路径")
+	}
+	remotes, err := repository.Remotes()
+	if err != nil {
+		return fmt.Errorf("无法读取 Git 远程配置")
+	}
+	if !all && !plumbing.ReferenceName(source.Branch).IsRemote() {
+		return nil
+	}
+	matched := false
+	for _, remote := range remotes {
+		name := remote.Config().Name
+		options := &git.FetchOptions{RemoteName: name, Tags: git.NoTags}
+		if all {
+			options.RefSpecs = []config.RefSpec{config.RefSpec("+refs/heads/*:refs/remotes/" + name + "/*")}
+		} else {
+			prefix := "refs/remotes/" + name + "/"
+			if !strings.HasPrefix(source.Branch, prefix) {
+				continue
+			}
+			branch := strings.TrimPrefix(source.Branch, prefix)
+			options.RefSpecs = []config.RefSpec{config.RefSpec("+refs/heads/" + branch + ":" + source.Branch)}
+		}
+		matched = true
+		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+		err = repository.FetchContext(ctx, options)
+		cancel()
+		if err != nil && !errors.Is(err, git.NoErrAlreadyUpToDate) {
+			return fmt.Errorf("获取远程分支失败，请检查网络、远程仓库和认证配置")
+		}
+	}
+	if !all && !matched {
+		return fmt.Errorf("所选分支的远程仓库不存在，请检查 Git 远程配置")
+	}
+	return nil
+}
 
 type gitSourceBranch struct {
 	Name string `json:"name"`

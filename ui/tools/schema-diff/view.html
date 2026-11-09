@@ -57,6 +57,11 @@
     <p id="dialog-description">请先在 DBX 的连接列表中双击该连接，连接成功后返回这里重试。</p>
     <div class="dialog-actions"><button id="dialog-close" class="btn btn-secondary" type="button">知道了</button><button id="dialog-retry" class="btn btn-primary" type="button">重试</button></div>
   </dialog>
+  <dialog id="fetch-dialog" class="connection-dialog" aria-labelledby="fetch-dialog-title" aria-describedby="fetch-dialog-description">
+    <div class="dialog-heading"><span class="dialog-icon">{{icon:circle-alert}}</span><h2 id="fetch-dialog-title">获取远程分支失败</h2></div>
+    <p id="fetch-dialog-description">请检查网络、远程仓库及认证配置。继续将使用本地已有的分支内容，可能不是远程最新版本。</p>
+    <div class="dialog-actions"><button id="fetch-dialog-close" class="btn btn-secondary" type="button">取消</button><button id="fetch-dialog-continue" class="btn btn-primary" type="button" hidden>忽略并继续</button></div>
+  </dialog>
   <dialog id="settings-dialog" class="connection-dialog settings-dialog" aria-labelledby="settings-title">
     <div class="settings-heading"><div><h2 id="settings-title">工作区设置</h2><p id="settings-connection" class="field-hint"></p></div><button id="close-settings" class="icon-button" type="button" title="关闭" aria-label="关闭设置">{{icon:x}}</button></div>
     <label class="setting-toggle" for="auto-create"><span>未绑定文件自动建库</span><input id="auto-create" type="checkbox" role="switch" disabled></label>

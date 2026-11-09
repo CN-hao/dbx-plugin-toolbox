@@ -590,6 +590,26 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
     <p id="dialog-description">请先在 DBX 的连接列表中双击该连接，连接成功后返回这里重试。</p>
     <div class="dialog-actions"><button id="dialog-close" class="btn btn-secondary" type="button">知道了</button><button id="dialog-retry" class="btn btn-primary" type="button">重试</button></div>
   </dialog>
+  <dialog id="fetch-dialog" class="connection-dialog" aria-labelledby="fetch-dialog-title" aria-describedby="fetch-dialog-description">
+    <div class="dialog-heading"><span class="dialog-icon"><svg
+  class="lucide lucide-circle-alert"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <line x1="12" x2="12" y1="8" y2="12" />
+  <line x1="12" x2="12.01" y1="16" y2="16" />
+</svg></span><h2 id="fetch-dialog-title">获取远程分支失败</h2></div>
+    <p id="fetch-dialog-description">请检查网络、远程仓库及认证配置。继续将使用本地已有的分支内容，可能不是远程最新版本。</p>
+    <div class="dialog-actions"><button id="fetch-dialog-close" class="btn btn-secondary" type="button">取消</button><button id="fetch-dialog-continue" class="btn btn-primary" type="button" hidden>忽略并继续</button></div>
+  </dialog>
   <dialog id="settings-dialog" class="connection-dialog settings-dialog" aria-labelledby="settings-title">
     <div class="settings-heading"><div><h2 id="settings-title">工作区设置</h2><p id="settings-connection" class="field-hint"></p></div><button id="close-settings" class="icon-button" type="button" title="关闭" aria-label="关闭设置"><svg
   class="lucide lucide-x"
@@ -3297,6 +3317,27 @@ ${statement}`);
           if (previous !== linkedSource.branch) invalidate();
           renderLinkedSource();
         }
+        async function fetchSource(all, allowContinue = false) {
+          if (!linkedSource || all && !linkedSource.git?.available || !all && !linkedSource.branch?.startsWith("refs/remotes/")) return;
+          status("\u6B63\u5728\u83B7\u53D6\u8FDC\u7A0B\u5206\u652F\u2026");
+          try {
+            await window.dbxPlugin.invoke("source/fetch", { connectionId: currentWorkspaceId, fetchAll: all }, { timeoutMs: 3e5 });
+          } catch (error) {
+            invalidate();
+            const dialog = el("fetch-dialog");
+            if (!dialog.open && typeof dialog.showModal === "function") {
+              el("fetch-dialog-continue").hidden = !allowContinue;
+              el("fetch-dialog-description").textContent = allowContinue ? "\u8BF7\u68C0\u67E5\u7F51\u7EDC\u3001\u8FDC\u7A0B\u4ED3\u5E93\u53CA\u8BA4\u8BC1\u914D\u7F6E\u3002\u7EE7\u7EED\u5C06\u4F7F\u7528\u672C\u5730\u5DF2\u6709\u7684\u5206\u652F\u5185\u5BB9\uFF0C\u53EF\u80FD\u4E0D\u662F\u8FDC\u7A0B\u6700\u65B0\u7248\u672C\u3002" : "\u8BF7\u68C0\u67E5\u7F51\u7EDC\u3001\u8FDC\u7A0B\u4ED3\u5E93\u53CA\u8BA4\u8BC1\u914D\u7F6E\uFF0C\u5904\u7406\u540E\u91CD\u65B0\u5237\u65B0\u3002";
+              const proceed = await new Promise((resolve) => {
+                dialog.addEventListener("close", () => resolve(dialog.returnValue === "continue"), { once: true });
+                dialog.returnValue = "";
+                dialog.showModal();
+              });
+              if (proceed && allowContinue) return;
+            }
+            throw new Error("\u83B7\u53D6\u8FDC\u7A0B\u5206\u652F\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u548C\u8BA4\u8BC1\u914D\u7F6E");
+          }
+        }
         async function refreshLinkedSource(relink = false) {
           if (!linkedSource) return;
           const connectionId = currentWorkspaceId;
@@ -4169,6 +4210,8 @@ ${issue}`;
           if (!event.target.closest(".source-actions")) closeSourceMenu();
         });
         el("dialog-close").addEventListener("click", () => el("connection-dialog").close());
+        el("fetch-dialog-close").addEventListener("click", () => el("fetch-dialog").close());
+        el("fetch-dialog-continue").addEventListener("click", () => el("fetch-dialog").close("continue"));
         el("open-settings").addEventListener("click", () => {
           closeChoice();
           closeConnectionMenu();
@@ -4211,6 +4254,7 @@ ${issue}`;
           if (!linkedSource || busy) return;
           setBusy(true);
           try {
+            await fetchSource(true);
             await refreshLinkedSource();
           } catch (error) {
             status(error.message || String(error), true);
@@ -4301,6 +4345,7 @@ ${issue}`;
           if (linkedSource) {
             setBusy(true);
             try {
+              await fetchSource(false, true);
               await refreshLinkedSource();
             } catch (error) {
               status(error.message || String(error), true);
