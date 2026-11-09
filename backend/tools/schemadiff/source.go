@@ -35,7 +35,6 @@ func handleSource(method string, params json.RawMessage) (any, error) {
 		Modified     string `json:"modified"`
 		Branch       string `json:"branch"`
 		Commit       string `json:"commit"`
-		FetchAll     bool   `json:"fetchAll"`
 	}
 	if err := json.Unmarshal(params, &request); err != nil || request.ConnectionID == "" || len(request.ConnectionID) > 1024 {
 		return nil, fmt.Errorf("来源参数无效")
@@ -123,12 +122,6 @@ func handleSource(method string, params json.RawMessage) (any, error) {
 	root := source.Root
 	if len(source.Files) == 0 && !filepath.IsAbs(root) {
 		return nil, fmt.Errorf("本地目录配置无效")
-	}
-	if method == "source/fetch" {
-		if err := fetchGitSource(source, request.FetchAll); err != nil {
-			return nil, err
-		}
-		return true, nil
 	}
 	if method == "source/git" || method == "source/branch" {
 		info, err := sourceGitInfo(source)
