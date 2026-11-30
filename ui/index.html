@@ -2971,7 +2971,9 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
         if (databases.includes(configured)) return configured;
         const name = (filename || "").split(/[\\/]/).pop().replace(/\.sql$/i, "").toLowerCase();
         if (!name) return databases.length === 1 ? databases[0] : "";
-        const matches = databases.filter((db) => db.toLowerCase() === name || db.toLowerCase().endsWith(`-${name}`));
+        const exact = databases.find((db) => db.toLowerCase() === name);
+        if (exact) return exact;
+        const matches = databases.filter((db) => db.toLowerCase().includes(name));
         return matches.length === 1 ? matches[0] : databases.length === 1 ? databases[0] : "";
       }
       function matchFilename(databases, filename) {
@@ -2980,7 +2982,7 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
         const exact = databases.filter((db) => db.toLowerCase() === name);
         if (exact.length === 1) return exact[0];
         if (exact.length > 1) return "";
-        const matches = databases.filter((db) => ["-", "_"].some((separator) => db.toLowerCase().endsWith(`${separator}${name}`)));
+        const matches = databases.filter((db) => db.toLowerCase().includes(name));
         return matches.length === 1 ? matches[0] : "";
       }
       function groupFiles(files, databases) {

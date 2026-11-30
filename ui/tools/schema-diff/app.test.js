@@ -23,18 +23,21 @@ test('普通 SQL 无库名时由用户选库；USE 或库名前缀自动分库',
   assert.throws(() => detectSQLTargets('USE db; CREATE VIEW v AS SELECT 1;'), /暂不支持/);
 });
 
-test('自动选择默认数据库或匹配结构文件名，不猜测存在歧义的数据库', () => {
+test('自动选择默认数据库或包含结构文件名的数据库，不猜测存在歧义的数据库', () => {
   assert.equal(chooseDatabase(['mountain-player', 'mountain-match'], '', 'mountain-match', 'Player.sql'), 'mountain-match');
   assert.equal(chooseDatabase(['mountain-player', 'mountain-match'], '', '', 'Player.sql'), 'mountain-player');
+  assert.equal(chooseDatabase(['prod-Player-db'], '', '', 'player.SQL'), 'prod-Player-db');
+  assert.equal(chooseDatabase(['player', 'prod-player-db'], '', '', 'PLAYER.sql'), 'player');
   assert.equal(chooseDatabase(['a-player', 'b-player'], '', '', 'Player.sql'), '');
   assert.equal(chooseDatabase(['only'], '', '', ''), 'only');
   assert.equal(chooseDatabase(['a', 'b'], 'b', 'a', ''), 'b');
 });
 
-test('目录文件优先精确匹配，后缀不唯一或无匹配时不猜测', () => {
+test('目录文件优先精确匹配，包含匹配不唯一或无匹配时不猜测', () => {
   assert.equal(matchFilename(['player', 'prod-player'], 'SQL/Player.sql'), 'player');
   assert.equal(matchFilename(['prod-player'], 'SQL/Player.sql'), 'prod-player');
   assert.equal(matchFilename(['prod_player'], 'SQL/Player.sql'), 'prod_player');
+  assert.equal(matchFilename(['prod-player-db'], 'SQL/PLAYER.sql'), 'prod-player-db');
   assert.equal(matchFilename(['a-player', 'b-player'], 'Player.sql'), '');
   assert.equal(matchFilename(['only'], 'other.sql'), '');
 });
