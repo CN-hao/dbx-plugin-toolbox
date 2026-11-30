@@ -1,8 +1,8 @@
-# DBX 插件工具箱（dbx-toolbox）
+# DBX 数据库工具箱（dbx-plugin-toolbox）
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-DBX 插件工具箱是 DBX 的工具应用集合。打开插件先进入桌面，点击应用图标进入工具，左上角返回按钮回到桌面，再次进入保留本次状态。目前提供“结构对比”：比较已打开的 MySQL 连接与本地建表 SQL，预览并保存待审核的差异脚本。前端使用 JavaScript，Go 后端直接引用 `sqldef`，不需要安装 `mysqldef.exe`。
+DBX 数据库工具箱是 DBX 的工具应用集合。打开插件先进入桌面，点击应用图标进入工具，左上角返回按钮回到桌面，再次进入保留本次状态。目前提供“结构对比”：比较已打开的 MySQL 连接与本地建表 SQL，预览并保存待审核的差异脚本。前端使用 JavaScript，Go 后端直接引用 `sqldef`，不需要安装 `mysqldef.exe`。
 
 ## 项目结构与扩展
 
@@ -14,7 +14,7 @@ DBX 插件工具箱是 DBX 的工具应用集合。打开插件先进入桌面�
 
 增加工具时，在 `ui/tools/<tool-id>/` 提供 `view.html`、`style.css` 和初始化入口，在注册表增加一个应用；视图放置 `data-tool-home` 返回按钮，工具内 DOM ID 和 CSS 类名使用独立前缀。后端工具放入 `backend/tools/<package>/`，实现 SDK Handler，并在主路由中注册专属方法前缀。不要复用其他工具的来源配置、工作区路径或接口命名空间；首页不放尚未实现的应用。
 
-插件 ID 为 `dbx-toolbox`，发布者 ID 为 `cn-hao`，工作台 ID 为 `dbx-toolbox.workbench`。安装包文件名以 `dbx-toolbox-` 开头。从 v0.9.10 起，DBX 会将工具箱识别为新插件，已有开发包的工作区和选库映射不会自动迁移。
+插件 ID 为 `dbx-plugin-toolbox`，发布者 ID 为 `cn-hao`，工作台 ID 为 `dbx-plugin-toolbox.workbench`。安装包文件名以 `dbx-plugin-toolbox-` 开头。从 v0.9.11 起，DBX 会将工具箱识别为新插件，已有开发包的工作区和选库映射不会自动迁移。
 
 ## 本地构建
 

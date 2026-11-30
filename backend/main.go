@@ -5,7 +5,7 @@ import (
 	"log"
 	"strings"
 
-	"github.com/CN-hao/dbx-toolbox/tools/schemadiff"
+	"github.com/CN-hao/dbx-plugin-toolbox/tools/schemadiff"
 	dbxpluginsdk "github.com/t8y2/dbx/plugins/sdk/go/dbx-plugin-sdk"
 )
 
@@ -29,7 +29,7 @@ func (box *toolbox) Handle(context dbxpluginsdk.RequestContext, method string, p
 
 func main() {
 	box := &toolbox{tools: []toolRoute{{prefixes: []string{"schema/", "source/", "workspace/"}, handler: &schemadiff.Handler{}}}}
-	server := dbxpluginsdk.NewServer(dbxpluginsdk.Metadata{ID: "dbx-toolbox", Version: "0.9.10", Capabilities: []string{}}, box)
+	server := dbxpluginsdk.NewServer(dbxpluginsdk.Metadata{ID: "dbx-plugin-toolbox", Version: "0.9.11", Capabilities: []string{}}, box)
 	if err := server.Serve(); err != nil {
 		log.Fatal(err)
 	}

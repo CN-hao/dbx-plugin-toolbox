@@ -1,4 +1,4 @@
-module github.com/CN-hao/dbx-toolbox
+module github.com/CN-hao/dbx-plugin-toolbox
 
 go 1.26.0
 
