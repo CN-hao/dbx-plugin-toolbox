@@ -103,7 +103,6 @@ h2 { font-size: 13px; font-weight: 600; }
 .choice-option:hover, .choice-option:focus-visible, .choice-option[aria-selected="true"] { background: var(--color-muted, #eef1f4); }
 .choice-option:focus-visible { outline: 1px solid var(--color-ring, #2879ca); outline-offset: -1px; }
 .choice-option-label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.choice-create-hint { flex: none; font-size: 11px; color: var(--color-primary, #2879ca); }
 .choice-check { width: 14px; height: 14px; flex: none; color: var(--color-primary, #2879ca); }
 .choice-check svg { width: 14px; height: 14px; }
 .choice-empty { padding: 14px 8px; color: var(--color-muted-foreground, #697481); text-align: center; }

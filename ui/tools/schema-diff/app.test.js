@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { hexSQL, quoteIdentifier, readCurrentSchema, withTimeout, mysqlConnections, getDatabases, chooseDatabase, matchFilename, groupFiles, detectSQLTargets, isEmptySchema } = require('./app');
+const { hexSQL, quoteIdentifier, readCurrentSchema, withTimeout, mysqlConnections, getDatabases, chooseDatabase, matchFilename, groupFiles, detectSQLTargets, isEmptySchema, strictDatabaseMapping } = require('./app');
 
 test('只跳过空结构，其他 SQL 仍需交给解析器检查', () => {
   assert.equal(isEmptySchema('SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\nSET FOREIGN_KEY_CHECKS = 1;'), true);
@@ -39,6 +39,17 @@ test('目录文件优先精确匹配，后缀不唯一或无匹配时不猜测',
   assert.equal(matchFilename(['only'], 'other.sql'), '');
 });
 
+test('严格匹配按当前模板和库列表计算，拒绝大小写冲突及不可访问的显式库名', () => {
+  const databases = ['prod-users', 'dev_users', 'Users'];
+  assert.deepEqual(strictDatabaseMapping(databases, '{fileName}', 'SQL/Users.sql', 0), { database: 'users', autoCreate: true });
+  assert.deepEqual(strictDatabaseMapping(databases, 'dev_{fileName}', 'SQL/Users.sql', 0), { database: 'dev_users', autoCreate: false });
+  assert.deepEqual(strictDatabaseMapping([...databases, 'users'], '{fileName}', 'SQL/Users.sql', 0), { database: 'users', autoCreate: false });
+  assert.deepEqual(strictDatabaseMapping(databases, 'new_db', 'SQL/Users.sql', 0, 'Users'), { database: 'Users', autoCreate: false });
+  assert.throws(() => strictDatabaseMapping(databases, '{fileName}', 'SQL/Users.sql', 2), /仅大小写不同/);
+  assert.throws(() => strictDatabaseMapping(databases, 'NEW', 'SQL/Users.sql', 1), /使用小写模板/);
+  assert.throws(() => strictDatabaseMapping(databases, '{fileName}', 'SQL/Users.sql', 0, 'missing'), /不可访问/);
+});
+
 test('同库文件合并并拒绝未匹配、错误和显式库名冲突', () => {
   const files = [
     { path: 'one.sql', database: 'db', text: 'CREATE TABLE one (id int)', enabled: true },
@@ -53,6 +64,9 @@ test('同库文件合并并拒绝未匹配、错误和显式库名冲突', () =>
   assert.throws(() => groupFiles([{ ...files[0], error: '错误' }], ['db']), /错误/);
   assert.throws(() => groupFiles([{ ...files[0], explicitDatabase: 'other' }], ['db']), /不一致/);
   assert.throws(() => groupFiles([files[2]], ['db']), /至少一个/);
+  const pending = files.slice(0, 2).map(file => ({ ...file, autoCreate: true }));
+  assert.equal(groupFiles(pending, []).length, 1);
+  assert.throws(() => groupFiles([...pending, { ...files[0], targets: [{ database: 'db' }, { database: 'other' }] }], ['other']), /数据库不可访问：db/);
 });
 
 test('读取数据库清单，拒绝截断或格式错误的结果', async () => {

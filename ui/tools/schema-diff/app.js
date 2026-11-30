@@ -77,7 +77,7 @@ function groupFiles(files, databases) {
       }
       continue;
     }
-    if (!databases.includes(file.database)) throw new Error(`${file.path}：请选择可访问的数据库`);
+    if (!databases.includes(file.database) && (!file.autoCreate || file.explicitDatabase)) throw new Error(`${file.path}：请选择可访问的数据库`);
     if (file.explicitDatabase && file.explicitDatabase !== file.database) throw new Error(`${file.path}：SQL 中指定的数据库 ${file.explicitDatabase} 与选择不一致`);
     groups.set(file.database, `${groups.get(file.database) || ''}\n${file.text}\n${file.text.trimEnd().endsWith(';') ? '' : ';'}\n`);
   }
@@ -90,8 +90,23 @@ function databaseFromTemplate(template, path) {
   const name = template.trim().replaceAll('{fileName}', filename);
   if (!name || /[{}]/.test(name)) throw new Error('请输入库名，文件名占位符为 {fileName}');
   if (Array.from(name).length > 64 || /[.\/\\\x00-\x1f\x7f\u{10000}-\u{10ffff}]/u.test(name) || /\s$/.test(name)) throw new Error('生成的库名无效：请勿使用点、路径分隔符或超过 64 个字符');
-  if (['mysql', 'information_schema', 'performance_schema', 'sys'].includes(name.toLowerCase())) throw new Error('不能将系统库作为自动建库目标');
+  if (['mysql', 'information_schema', 'performance_schema', 'sys'].includes(name.toLowerCase())) throw new Error('不能将系统库作为匹配目标');
   return name;
+}
+
+function strictDatabaseMapping(databases, template, path, lowerCaseTableNames, explicitDatabase = '') {
+  if (explicitDatabase) {
+    if (!databases.includes(explicitDatabase)) throw new Error(`SQL 指定的数据库不可访问：${explicitDatabase}`);
+    return { database: explicitDatabase, autoCreate: false };
+  }
+  const database = databaseFromTemplate(template, path);
+  if (databases.includes(database)) return { database, autoCreate: false };
+  if (lowerCaseTableNames !== 0) {
+    const collision = databases.find(name => name.toLowerCase() === database.toLowerCase());
+    if (collision) throw new Error(`库名与已有库 ${collision} 仅大小写不同，请修正模板`);
+    if (lowerCaseTableNames === 1 && database !== database.toLowerCase()) throw new Error('当前服务器会将库名转换为小写，请使用小写模板');
+  }
+  return { database, autoCreate: true };
 }
 
 function splitStatements(sql) {
@@ -186,7 +201,7 @@ async function readCurrentSchema(query, database, progress = () => {}) {
   return { currentSql: current, lowerCaseTableNames, tableCount: tables.length };
 }
 
-if (typeof module !== 'undefined') module.exports = { mountSchemaDiff, hexSQL, quoteIdentifier, ensureResult, getTables, getDatabases, chooseDatabase, matchFilename, groupFiles, readCurrentSchema, withTimeout, mysqlConnections, splitStatements, detectSQLTargets, isEmptySchema };
+if (typeof module !== 'undefined') module.exports = { mountSchemaDiff, hexSQL, quoteIdentifier, ensureResult, getTables, getDatabases, chooseDatabase, matchFilename, groupFiles, readCurrentSchema, withTimeout, mysqlConnections, splitStatements, detectSQLTargets, isEmptySchema, strictDatabaseMapping };
 
 function mountSchemaDiff() {
   const el = id => document.getElementById(id);
@@ -195,7 +210,7 @@ function mountSchemaDiff() {
   let folderFiles = null, batch = [], copyTimer, savedMappings = {}, storageAvailable = false, storageQueue = Promise.resolve();
   const workspaces = new Map();
   let currentWorkspaceId = '';
-  let workspaceSettings = {}, pendingBindings = {}, settings = { autoCreate: false, template: '{fileName}' }, databasesLoaded = false, lowerCaseTableNames = null;
+  let workspaceSettings = {}, settings = { strictMatch: false, template: '{fileName}' }, databasesLoaded = false, lowerCaseTableNames = null;
   let knownConnectionIds = null, workspaceSaveQueue = Promise.resolve(), restoringWorkspace = true, workspaceSaveScheduled = false;
   const saveRevisions = new Map();
   const failedWorkspaceLoads = new Set();
@@ -256,9 +271,8 @@ function mountSchemaDiff() {
         const item = document.createElement('button'); item.type = 'button'; item.className = 'choice-option'; item.setAttribute('role', 'option');
         item.setAttribute('aria-selected', String(option.value === select.value));
         const label = document.createElement('span'); label.className = 'choice-option-label';
-        label.textContent = option.dataset.create === 'true' ? option.value : option.textContent;
+        label.textContent = option.textContent;
         item.title = option.textContent; item.append(label);
-        if (option.dataset.create === 'true') { const badge = document.createElement('span'); badge.className = 'choice-create-hint'; badge.textContent = '自动建库'; item.append(badge); }
         const check = document.createElement('span'); check.className = 'choice-check';
         if (option.value === select.value) check.append(el('choice-check').content.cloneNode(true));
         item.append(check); item.addEventListener('click', () => choose(option)); list.append(item);
@@ -359,10 +373,9 @@ function mountSchemaDiff() {
           const legacyKey = JSON.stringify([currentWorkspaceId, legacyPath]);
           const key = mappingKey(path);
           if (!savedMappings[key] && savedMappings[legacyKey]) saveMapping(path, savedMappings[legacyKey]);
-          if (!pendingBindings[key] && pendingBindings[legacyKey]) { pendingBindings[key] = pendingBindings[legacyKey]; persistPendingBindings(); }
         }
         const relativePath = linkedSource.kind === 'files' ? path.split('/').slice(commonParent.length).join('/') : entry.path;
-        const item = { path, relativePath, text, enabled: old?.enabled ?? true, issueSignature: old?.issueSignature, error: '', explicitDatabase: '' };
+        const item = { path, relativePath, text, enabled: old?.enabled ?? true, autoExcluded: old?.autoExcluded, issueSignature: old?.issueSignature, error: '', explicitDatabase: '' };
         try {
           if (isEmptySchema(text)) { item.enabled = false; item.error = '没有表结构，已排除'; }
           else {
@@ -395,7 +408,6 @@ function mountSchemaDiff() {
       sourceVisible: !el('source-summary').hidden, output: el('result-code').textContent,
       summary: el('summary').textContent, settings: { ...settings },
       mappings: Object.fromEntries(Object.entries(savedMappings).filter(([key]) => key.startsWith(prefix))),
-      pending: Object.fromEntries(Object.entries(pendingBindings).filter(([key]) => key.startsWith(prefix))),
     };
   }
   function scheduleWorkspaceSave() {
@@ -462,16 +474,12 @@ function mountSchemaDiff() {
     return saved;
   }
 
-  function comparisonDatabases() {
-    return [...new Set([...databases, ...(folderFiles || (file ? [file] : [])).filter(item => item.autoCreate).map(item => item.database)])];
-  }
-
   function status(message, error = false) { el('status').textContent = message; el('status-dot').classList.toggle('error', error); }
   function setBusy(value) { busy = value; controls.forEach(id => { el(id).disabled = value; }); if (value) { closeConnectionMenu(); closeSourceMenu(); closeChoice(); } update(); }
   function update() {
     let validInput;
     if (folderFiles) {
-      try { groupFiles(folderFiles, comparisonDatabases()); validInput = true; } catch { validInput = false; }
+      try { groupFiles(folderFiles, databases); validInput = true; } catch { validInput = false; }
     } else validInput = batch.length ? batch.every(item => isEmptySchema(item.desiredSql) || databases.includes(item.database)) : !!el('database').value && !!file && !file.mappingError;
     el('compare').disabled = busy || !ready || !databasesLoaded || !el('connection').value || !validInput;
     el('source-picker').disabled = busy || !ready || !el('connection').value;
@@ -479,10 +487,10 @@ function mountSchemaDiff() {
     el('remove-file').disabled = busy;
     el('refresh-source').disabled = busy || !linkedSource;
     el('source-branch').disabled = busy || !linkedSource;
-    el('database').disabled = busy || (!databases.length && !file?.autoCreate);
-    el('auto-create').disabled = busy || !ready || !currentWorkspaceId;
+    el('database').disabled = busy || settings.strictMatch || !databases.length;
+    el('strict-match').disabled = busy || !ready || !currentWorkspaceId;
     el('open-settings').disabled = busy || !ready || !currentWorkspaceId;
-    el('database-template').disabled = busy || !ready || !currentWorkspaceId || !settings.autoCreate;
+    el('database-template').disabled = busy || !ready || !currentWorkspaceId || !settings.strictMatch;
     el('refresh-databases').disabled = busy || !ready || !el('connection').value;
     el('refresh-detected').disabled = busy || !ready || !el('connection').value;
     const validFiles = (folderFiles || []).filter(item => databasesLoaded && !mappingIssue(item));
@@ -530,11 +538,9 @@ function mountSchemaDiff() {
         failedWorkspaceLoads.delete(currentWorkspaceId);
         if (saved) {
           const prefix = JSON.stringify([currentWorkspaceId]).slice(0, -1) + ',';
-          for (const map of [savedMappings, pendingBindings]) for (const key of Object.keys(map)) if (key.startsWith(prefix)) delete map[key];
-          for (const [map, values] of [[savedMappings, saved.mappings], [pendingBindings, saved.pending]]) {
-            for (const [key, value] of Object.entries(values || {})) if (key.startsWith(prefix) && typeof value === 'string') map[key] = value;
-          }
-          if (saved.settings) workspaceSettings[currentWorkspaceId] = { autoCreate: saved.settings.autoCreate === true, template: typeof saved.settings.template === 'string' ? saved.settings.template : '{fileName}' };
+          for (const key of Object.keys(savedMappings)) if (key.startsWith(prefix)) delete savedMappings[key];
+          for (const [key, value] of Object.entries(saved.mappings || {})) if (key.startsWith(prefix) && typeof value === 'string') savedMappings[key] = value;
+          if (saved.settings) workspaceSettings[currentWorkspaceId] = saved.settings;
           workspaces.set(currentWorkspaceId, saved);
         }
       }
@@ -543,7 +549,8 @@ function mountSchemaDiff() {
       el('storage-hint').hidden = false; el('storage-hint').textContent = `工作区恢复失败：${error.message || String(error)}`;
       el('workspace-save-state').textContent = '恢复失败';
     }
-    settings = { autoCreate: false, template: '{fileName}', ...workspaceSettings[currentWorkspaceId] };
+    const stored = workspaceSettings[currentWorkspaceId];
+    settings = { strictMatch: (stored?.strictMatch ?? stored?.autoCreate) === true, template: typeof stored?.template === 'string' ? stored.template : '{fileName}' };
     databasesLoaded = false; lowerCaseTableNames = null;
     clearSources();
     if (saved) {
@@ -561,7 +568,7 @@ function mountSchemaDiff() {
       el('folder-source').hidden = !folderFiles;
     }
     renderSettings(); setDatabases([]);
-    if (saved?.result) {
+    if (saved?.result && (!settings.strictMatch || saved.settings?.strictMatch === true)) {
       result = saved.result; renderSQL(saved.output);
       el('summary').textContent = saved.summary; el('editor-state').textContent = '上次结果';
     }
@@ -626,7 +633,7 @@ function mountSchemaDiff() {
   function updateBatchHint() {
     if (folderFiles) {
       const selected = folderFiles.filter(item => item.enabled);
-      const missing = selected.filter(item => item.targets?.length > 1 ? item.targets.some(target => !databases.includes(target.database)) : item.error || item.mappingError || !comparisonDatabases().includes(item.database) || (item.explicitDatabase && item.explicitDatabase !== item.database));
+      const missing = selected.filter(item => mappingIssue(item));
       el('single-database').hidden = true; el('detected-databases').hidden = true;
       el('batch-hint').textContent = `已选 ${selected.length}/${folderFiles.length} 个文件${missing.length ? `，${missing.length} 个需要处理` : ''}`;
       return;
@@ -650,9 +657,9 @@ function mountSchemaDiff() {
   function renderSettings() {
     const connection = el('connection');
     el('settings-connection').textContent = connection.options[connection.selectedIndex]?.textContent || '';
-    el('auto-create').checked = settings.autoCreate;
+    el('strict-match').checked = settings.strictMatch;
     el('database-template').value = settings.template;
-    el('auto-create-options').hidden = !settings.autoCreate;
+    el('strict-match-options').hidden = !settings.strictMatch;
     const path = file?.name || folderFiles?.[0]?.path || 'example.sql';
     try {
       const name = databaseFromTemplate(settings.template, path);
@@ -661,41 +668,26 @@ function mountSchemaDiff() {
     } catch (error) {
       el('database-template-preview').textContent = '';
       el('database-template-error').textContent = error.message;
-      el('database-template-error').hidden = !settings.autoCreate;
+      el('database-template-error').hidden = !settings.strictMatch;
     }
   }
-  function resolveMapping(path) {
-    let autoCandidate = '', templateExisting = '', templateError = '';
-    if (settings.autoCreate && databasesLoaded) {
-      try {
-        const name = databaseFromTemplate(settings.template, path);
-        templateExisting = existingDatabase(name);
-        if (!templateExisting) autoCandidate = name;
-      } catch (error) { templateError = error.message; }
+  function resolveMapping(path, explicitDatabase) {
+    const mapping = { database: '', autoCreate: false, mappingError: '', savedMissing: '' };
+    if (settings.strictMatch) {
+      if (databasesLoaded) {
+        try { Object.assign(mapping, strictDatabaseMapping(databases, settings.template, path, lowerCaseTableNames, explicitDatabase)); }
+        catch (error) { mapping.mappingError = error.message; }
+      }
+    } else {
+      const saved = savedMappings[mappingKey(path)];
+      mapping.database = saved ? existingDatabase(saved) : matchFilename(databases, path);
+      if (saved && databasesLoaded && !mapping.database) mapping.savedMissing = saved;
     }
-    const resolved = (database, autoCreate = false, extra = {}) => ({ database, autoCreate, autoCandidate, generated: autoCreate, mappingError: database ? '' : templateError, savedMissing: '', ...extra });
-    const saved = savedMappings[mappingKey(path)];
-    if (saved) return resolved(existingDatabase(saved), false, { savedMissing: databasesLoaded && !existingDatabase(saved) ? saved : '' });
-    const autoChoice = savedMappings[autoChoiceKey(path)];
-    if (autoChoice && databasesLoaded && existingDatabase(autoChoice)) {
-      const database = existingDatabase(autoChoice); saveMapping(path, database); return resolved(database);
-    }
-    const pending = pendingBindings[mappingKey(path)];
-    if (pending && databasesLoaded && existingDatabase(pending)) {
-      const database = existingDatabase(pending);
-      saveMapping(path, database);
-      delete pendingBindings[mappingKey(path)]; persistPendingBindings();
-      return resolved(database);
-    }
-    if (autoChoice && autoCandidate) return resolved(autoCandidate, true);
-    const matched = matchFilename(databases, path);
-    if (matched) return resolved(matched);
-    if (templateExisting) { saveMapping(path, templateExisting); return resolved(templateExisting); }
-    return resolved(autoCandidate, !!autoCandidate);
+    return mapping;
   }
   function changeSettings() {
     if (!currentWorkspaceId) return;
-    settings = { autoCreate: el('auto-create').checked, template: el('database-template').value };
+    settings = { strictMatch: el('strict-match').checked, template: el('database-template').value };
     workspaceSettings[currentWorkspaceId] = { ...settings };
     if (storageAvailable) {
       const snapshot = { ...workspaceSettings };
@@ -705,21 +697,10 @@ function mountSchemaDiff() {
     }
     renderSettings(); restoreSingleMapping(); remapFiles(); invalidate(); updateBatchHint();
   }
-  function persistPendingBindings() {
-    scheduleWorkspaceSave();
-    if (!storageAvailable) return;
-    const snapshot = { ...pendingBindings };
-    storageQueue = storageQueue.then(() => window.dbxPlugin.storage.set('pending-database-bindings-v1', snapshot)).catch(error => {
-      el('storage-hint').hidden = false; el('storage-hint').textContent = `自动建库绑定保存失败：${error.message || String(error)}`;
-    });
-  }
-  function autoChoiceKey(path) { return JSON.stringify([...JSON.parse(mappingKey(path)), 'create']); }
-  function saveMapping(path, database, autoCreate = false) {
+  function saveMapping(path, database) {
     const key = mappingKey(path);
-    const autoKey = autoChoiceKey(path);
-    delete savedMappings[key]; delete savedMappings[autoKey];
-    if (database) savedMappings[autoCreate ? autoKey : key] = database;
-    if (!autoCreate && database && pendingBindings[key]) { delete pendingBindings[key]; persistPendingBindings(); }
+    if (database) savedMappings[key] = database;
+    else delete savedMappings[key];
     scheduleWorkspaceSave();
     if (storageAvailable) {
       const snapshot = { ...savedMappings };
@@ -734,7 +715,7 @@ function mountSchemaDiff() {
     const select = el('database');
     select.replaceChildren(new Option('选择数据库', ''));
     for (const name of databases) select.add(new Option(name, name));
-    if (file.autoCreate) select.add(new Option(`${file.database}（自动建库）`, file.database));
+    if (file.autoCreate) select.add(new Option(`${file.database}（待建库）`, file.database));
     select.value = file.database;
     el('single-mapping-error').hidden = !file.mappingError && !file.savedMissing;
     el('single-mapping-error').textContent = file.mappingError || (file.savedMissing ? `已保存的数据库 ${file.savedMissing} 不可访问，请重新选择` : '');
@@ -774,20 +755,21 @@ function mountSchemaDiff() {
       select.dataset.choiceKey = item.path;
       select.add(new Option(databases.length ? '选择数据库' : '请先选择连接', ''));
       for (const db of databases) select.add(new Option(db, db));
-      if (item.autoCandidate) {
-        const option = new Option(`${item.autoCandidate}（自动建库）`, item.autoCandidate); option.dataset.create = 'true'; select.add(option);
-      }
       select.value = item.database;
       select.addEventListener('change', () => {
-        saveMapping(item.path, select.value, select.options[select.selectedIndex]?.dataset.create === 'true');
+        if (settings.strictMatch) return;
+        saveMapping(item.path, select.value);
         remapFiles(); invalidate();
       });
-      check.addEventListener('change', () => { item.enabled = check.checked; invalidate(); renderMappings(); });
+      check.addEventListener('change', () => { item.enabled = check.checked; item.autoExcluded = false; invalidate(); renderMappings(); });
       if (item.targets?.length > 1) {
         select.replaceChildren(new Option(item.targets.map(target => `${target.database}${databases.includes(target.database) ? '' : '（不可访问）'}`).join('、'), ''));
         select.dataset.readonly = 'true'; select.title = 'SQL 中明确指定了多个数据库';
-        row.append(select);
-      } else row.append(select);
+      } else if (settings.strictMatch) {
+        select.replaceChildren(new Option(item.autoCreate ? `${item.database}（待建库）` : item.database || '未匹配', item.database));
+        select.dataset.readonly = 'true';
+      }
+      row.append(select);
       select.title ||= select.options[select.selectedIndex]?.textContent || '选择数据库';
       row.append(remove);
       const issue = mappingIssue(item);
@@ -801,9 +783,15 @@ function mountSchemaDiff() {
     if (!folderFiles) return;
     for (const item of folderFiles) {
       if (item.targets?.length > 1) { item.autoCreate = false; item.mappingError = ''; }
-      else Object.assign(item, resolveMapping(item.path));
+      else Object.assign(item, resolveMapping(item.path, item.explicitDatabase));
       const issue = mappingIssue(item);
-      if (issue && issue !== item.issueSignature) item.enabled = false;
+      if (issue && issue !== item.issueSignature && (!settings.strictMatch || item.error) && item.enabled) {
+        item.enabled = false;
+        item.autoExcluded = true;
+      } else if (settings.strictMatch && databasesLoaded && !issue && item.autoExcluded) {
+        item.enabled = true;
+        item.autoExcluded = false;
+      }
       if (databasesLoaded || item.error) item.issueSignature = issue;
     }
     renderMappings();
@@ -834,7 +822,7 @@ function mountSchemaDiff() {
       const connection = el('connection');
       if (connection.value === connectionId && connection.options[connection.selectedIndex]) { connection.options[connection.selectedIndex].dataset.connected = 'true'; renderConnections(); }
       setDatabases(list, previous);
-      if (!list.length) status(settings.autoCreate ? '未发现业务数据库，可生成建库脚本' : '未发现可访问的数据库，请检查连接权限', !settings.autoCreate);
+      if (!list.length) status(settings.strictMatch ? '未发现业务数据库，可按模板生成建库脚本' : '未发现可访问的数据库，请检查连接权限', !settings.strictMatch);
       else status(`已读取 ${list.length} 个数据库`);
     } catch (error) {
       databasesLoaded = false;
@@ -857,15 +845,13 @@ function mountSchemaDiff() {
       for (const id of workspaces.keys()) if (!knownConnectionIds.has(id)) { workspaces.delete(id); saveRevisions.delete(id); failedWorkspaceLoads.delete(id); }
       let changed = false;
       for (const id of Object.keys(workspaceSettings)) if (!knownConnectionIds.has(id)) { delete workspaceSettings[id]; changed = true; }
-      for (const map of [savedMappings, pendingBindings]) {
-        for (const key of Object.keys(map)) {
-          let id;
-          try { id = JSON.parse(key)[0]; } catch { id = null; }
-          if (!knownConnectionIds.has(id)) { delete map[key]; changed = true; }
-        }
+      for (const key of Object.keys(savedMappings)) {
+        let id;
+        try { id = JSON.parse(key)[0]; } catch { id = null; }
+        if (!knownConnectionIds.has(id)) { delete savedMappings[key]; changed = true; }
       }
       if (changed && storageAvailable) {
-        const values = [['workspace-settings-v1', { ...workspaceSettings }], ['file-database-mappings-v1', { ...savedMappings }], ['pending-database-bindings-v1', { ...pendingBindings }]];
+        const values = [['workspace-settings-v1', { ...workspaceSettings }], ['file-database-mappings-v1', { ...savedMappings }]];
         storageQueue = storageQueue.then(async () => { for (const [key, value] of values) await bridge.storage.set(key, value); });
         await storageQueue;
       }
@@ -943,7 +929,7 @@ function mountSchemaDiff() {
   el('done-settings').addEventListener('click', () => el('settings-dialog').close());
   el('dialog-retry').addEventListener('click', async () => { el('connection-dialog').close(); await loadDatabases(); });
   el('connection').addEventListener('change', activateWorkspace);
-  el('auto-create').addEventListener('change', changeSettings);
+  el('strict-match').addEventListener('change', changeSettings);
   el('database-template').addEventListener('input', changeSettings);
   el('remove-file').addEventListener('click', () => { const name = file?.name; clearSources(); status(`已移除 ${name || 'SQL 文件'}`); });
   async function linkLocalSource(kind) {
@@ -979,8 +965,8 @@ function mountSchemaDiff() {
     finally { setBusy(false); }
   });
   el('database').addEventListener('change', () => {
-    if (file && !folderFiles && !batch.length && el('connection').value) {
-      saveMapping(`files/${file.name}`, file.generated && el('database').value === file.database ? '' : el('database').value);
+    if (file && !folderFiles && !batch.length && el('connection').value && !settings.strictMatch) {
+      saveMapping(`files/${file.name}`, el('database').value);
       restoreSingleMapping();
     }
     invalidate();
@@ -990,13 +976,13 @@ function mountSchemaDiff() {
   el('select-valid-files').addEventListener('click', () => {
     if (busy || !databasesLoaded || !folderFiles) return;
     remapFiles();
-    for (const item of folderFiles) item.enabled = !mappingIssue(item);
+    for (const item of folderFiles) { item.enabled = !mappingIssue(item); item.autoExcluded = false; }
     invalidate(); renderMappings();
     status(`已选择 ${folderFiles.filter(item => item.enabled).length} 个无异常 SQL`);
   });
   el('deselect-files').addEventListener('click', () => {
     if (busy || !folderFiles) return;
-    for (const item of folderFiles) item.enabled = false;
+    for (const item of folderFiles) { item.enabled = false; item.autoExcluded = false; }
     invalidate(); renderMappings(); status('已取消全选');
   });
   el('refresh').addEventListener('click', async () => { setBusy(true); try { if (!window.dbxPlugin) throw new Error('请在 DBX 插件工作台中打开'); await withTimeout(window.dbxPlugin.ready, 'DBX 插件初始化超时，请关闭工作台后重试'); ready = true; await loadConnections(); } catch (error) { status(error.message || String(error), true); } finally { setBusy(false); } });
@@ -1017,25 +1003,24 @@ function mountSchemaDiff() {
       catch (error) { status(error.message || String(error), true); setBusy(false); return; }
       setBusy(false);
     }
-    let targets;
-    try { targets = folderFiles ? groupFiles(folderFiles, comparisonDatabases()) : batch.length ? batch : [{ database: el('database').value, desiredSql: file.text }]; }
-    catch (error) { status(error.message || String(error), true); return; }
     invalidate(); setBusy(true); status('正在读取数据库结构...');
     try {
       const query = options => window.dbxPlugin.queryData({ ...options, connectionId, timeoutMs: 60000 });
-      const plannedCreates = new Set((folderFiles || (file ? [file] : [])).filter(item => item.autoCreate).map(item => item.database));
-      const autoBindings = (folderFiles || (file ? [file] : [])).filter(item => item.autoCreate && item.enabled !== false).map(item => [item.path || `files/${item.name}`, item.database]);
-      const createdNames = new Set();
+      const collectTargets = () => folderFiles ? groupFiles(folderFiles, databases) : batch.length ? batch : [{ database: el('database').value, desiredSql: file.text }];
+      let targets = settings.strictMatch ? null : collectTargets();
       const available = await getDatabases(query);
+      if (settings.strictMatch) lowerCaseTableNames = await readLowerCaseTableNames(query);
       databasesLoaded = true; setDatabases(available);
+      targets ??= collectTargets();
+      const plannedCreates = new Set((folderFiles || (file ? [file] : [])).filter(item => item.autoCreate && item.enabled !== false).map(item => item.database));
       let statements = 0, skipped = 0, tableCount = 0, created = 0; const parts = [], emptyDatabases = [];
       for (const [position, target] of targets.entries()) {
-        const database = existingDatabase(target.database) || target.database;
+        const database = settings.strictMatch ? target.database : existingDatabase(target.database) || target.database;
         const { desiredSql } = target;
         if (batch.length && isEmptySchema(desiredSql)) { emptyDatabases.push(database); continue; }
-        const createDatabase = !databases.includes(database) && settings.autoCreate && plannedCreates.has(database);
+        const createDatabase = !databases.includes(database) && settings.strictMatch && plannedCreates.has(database);
         if (!databases.includes(database) && !createDatabase) throw new Error(`数据库不可访问：${database}`);
-        const current = createDatabase ? { currentSql: '', tableCount: 0, lowerCaseTableNames: await readLowerCaseTableNames(query) } : await readCurrentSchema(query, database, (index, count) => status(`正在读取 ${database}（${position + 1}/${targets.length}）：${index}/${count} 张表`));
+        const current = createDatabase ? { currentSql: '', tableCount: 0, lowerCaseTableNames } : await readCurrentSchema(query, database, (index, count) => status(`正在读取 ${database}（${position + 1}/${targets.length}）：${index}/${count} 张表`));
         if (encoder.encode(current.currentSql).length + encoder.encode(desiredSql).length > MAX_BYTES) throw new Error(`${database} 的结构 SQL 总大小超过 3 MiB`);
         status(`正在对比 ${database}（${position + 1}/${targets.length}）`);
         const request = { database, desiredSql, currentSql: current.currentSql, lowerCaseTableNames: current.lowerCaseTableNames };
@@ -1048,13 +1033,8 @@ function mountSchemaDiff() {
         if (createDatabase) {
           parts.push(`CREATE DATABASE IF NOT EXISTS ${quoteIdentifier(database)};\n\n${difference.sql.trimEnd()}`);
           statements++; created++;
-          createdNames.add(database);
         } else if (difference.sql) parts.push(difference.sql.trimEnd());
       }
-      for (const [path, database] of autoBindings) {
-        if (createdNames.has(database)) pendingBindings[mappingKey(path)] = database;
-      }
-      if (createdNames.size) persistPendingBindings();
       result = { sql: parts.join('\n\n') + (parts.length ? '\n' : ''), statements, skipped };
       const text = result.sql || (emptyDatabases.length === targets.length ? '-- 未对比：所有目标均未定义表结构 --' : '-- 已对比的数据库未发现结构差异 --');
       renderSQL(text);
@@ -1082,10 +1062,8 @@ function mountSchemaDiff() {
         if (stored && typeof stored === 'object' && !Array.isArray(stored)) savedMappings = Object.fromEntries(Object.entries(stored).filter(([, value]) => typeof value === 'string'));
         const storedSettings = await withTimeout(window.dbxPlugin.storage.get('workspace-settings-v1'), '读取工作区设置超时');
         if (storedSettings && typeof storedSettings === 'object' && !Array.isArray(storedSettings)) {
-          workspaceSettings = Object.fromEntries(Object.entries(storedSettings).filter(([, value]) => value && typeof value === 'object').map(([key, value]) => [key, { autoCreate: value.autoCreate === true, template: typeof value.template === 'string' ? value.template : '{fileName}' }]));
+          workspaceSettings = Object.fromEntries(Object.entries(storedSettings).filter(([, value]) => value && typeof value === 'object'));
         }
-        const pending = await withTimeout(window.dbxPlugin.storage.get('pending-database-bindings-v1'), '读取自动建库绑定超时');
-        if (pending && typeof pending === 'object' && !Array.isArray(pending)) pendingBindings = Object.fromEntries(Object.entries(pending).filter(([, value]) => typeof value === 'string'));
       } catch (error) { storageAvailable = false; el('storage-hint').hidden = false; el('storage-hint').textContent = `无法读取映射缓存：${error.message || String(error)}`; }
     } else { el('storage-hint').hidden = false; el('storage-hint').textContent = 'DBX 前端存储不可用，工作区配置将随本地快照保存。'; }
     ready = true; await loadConnections();
