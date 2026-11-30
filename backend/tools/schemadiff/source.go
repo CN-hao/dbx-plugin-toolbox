@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 
@@ -28,13 +29,14 @@ func handleSource(method string, params json.RawMessage) (any, error) {
 	sourceMutex.Lock()
 	defer sourceMutex.Unlock()
 	var request struct {
-		ConnectionID string `json:"connectionId"`
-		Path         string `json:"path"`
-		Offset       int64  `json:"offset"`
-		Size         int64  `json:"size"`
-		Modified     string `json:"modified"`
-		Branch       string `json:"branch"`
-		Commit       string `json:"commit"`
+		ConnectionID string   `json:"connectionId"`
+		Path         string   `json:"path"`
+		Paths        []string `json:"paths"`
+		Offset       int64    `json:"offset"`
+		Size         int64    `json:"size"`
+		Modified     string   `json:"modified"`
+		Branch       string   `json:"branch"`
+		Commit       string   `json:"commit"`
 	}
 	if err := json.Unmarshal(params, &request); err != nil || request.ConnectionID == "" || len(request.ConnectionID) > 1024 {
 		return nil, fmt.Errorf("来源参数无效")
@@ -56,11 +58,17 @@ func handleSource(method string, params json.RawMessage) (any, error) {
 		return true, nil
 	}
 	if method == "source/pick" || method == "source/pick-files" {
+		paths := request.Paths
+		if paths == nil && runtime.GOOS != "windows" {
+			return map[string]bool{"requiresPaths": true}, nil
+		}
 		var source sourceConfig
 		if method == "source/pick-files" {
-			paths, err := pickSourceFiles()
-			if err != nil {
-				return nil, err
+			if paths == nil {
+				paths, err = pickSourceFiles()
+				if err != nil {
+					return nil, err
+				}
 			}
 			if len(paths) == 0 {
 				return nil, nil
@@ -69,23 +77,45 @@ func handleSource(method string, params json.RawMessage) (any, error) {
 				return nil, fmt.Errorf("最多关联 1000 个 SQL 文件")
 			}
 			names := make(map[string]bool)
+			var total int64
 			for _, path := range paths {
-				resolved, err := filepath.Abs(path)
+				if !filepath.IsAbs(path) {
+					return nil, fmt.Errorf("请输入绝对路径: %s", path)
+				}
+				resolved := filepath.Clean(path)
+				name := resolved
+				if runtime.GOOS == "windows" {
+					name = strings.ToLower(name)
+				}
+				if !strings.EqualFold(filepath.Ext(resolved), ".sql") || names[name] {
+					return nil, fmt.Errorf("文件类型无效或重复选择同一文件")
+				}
+				info, err := os.Stat(resolved)
 				if err != nil {
 					return nil, err
 				}
-				name := strings.ToLower(filepath.Clean(resolved))
-				if !strings.EqualFold(filepath.Ext(resolved), ".sql") || names[name] {
-					return nil, fmt.Errorf("文件类型无效或重复选择同一文件")
+				if !info.Mode().IsRegular() || info.Size() > maxSchemaBytes {
+					return nil, fmt.Errorf("文件无效或超过 3 MiB: %s", resolved)
+				}
+				total += info.Size()
+				if total > 48*1024*1024 {
+					return nil, fmt.Errorf("关联文件总大小超过 48 MiB")
 				}
 				names[name] = true
 				source.Files = append(source.Files, resolved)
 			}
 			source.Root = strings.Join(source.Files, "; ")
 		} else {
-			path, err := pickSourceDirectory()
-			if err != nil {
-				return nil, err
+			var path string
+			if paths == nil {
+				path, err = pickSourceDirectory()
+				if err != nil {
+					return nil, err
+				}
+			} else if len(paths) != 1 || !filepath.IsAbs(paths[0]) {
+				return nil, fmt.Errorf("请输入一个目录的绝对路径")
+			} else {
+				path = paths[0]
 			}
 			if path == "" {
 				return nil, nil
@@ -94,9 +124,12 @@ func handleSource(method string, params json.RawMessage) (any, error) {
 			if err != nil {
 				return nil, err
 			}
-			root, err = filepath.Abs(root)
+			info, err := os.Stat(root)
 			if err != nil {
 				return nil, err
+			}
+			if !info.IsDir() {
+				return nil, fmt.Errorf("所选路径不是目录: %s", path)
 			}
 			source.Root = root
 		}

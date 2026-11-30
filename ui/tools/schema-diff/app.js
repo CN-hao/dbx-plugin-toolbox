@@ -11,6 +11,10 @@ function quoteIdentifier(value) {
   return '`' + value.replaceAll('`', '``') + '`';
 }
 
+function sourcePath(path) {
+  return path.startsWith('/') ? path : path.replaceAll('\\', '/');
+}
+
 function ensureResult(result) {
   if (!result || result.truncated || !Array.isArray(result.rows) || !Array.isArray(result.columns)) {
     throw new Error('数据库返回结果不完整，已停止对比');
@@ -337,18 +341,20 @@ function mountSchemaDiff() {
       const listing = await window.dbxPlugin.invoke('source/list', { connectionId }, { timeoutMs: 60000 });
       if (listing.root !== linkedSource.root) throw new Error('来源已变更，请重新关联');
       const prefix = linkedSource.prefix;
-      const parentParts = listing.files.map(entry => entry.absolutePath.replaceAll('\\', '/').split('/').slice(0, -1));
+      const parentParts = listing.files.map(entry => sourcePath(entry.absolutePath).split('/').slice(0, -1));
       const commonParent = [...(parentParts[0] || [])];
-      while (commonParent.length && parentParts.some(parts => parts.slice(0, commonParent.length).join('/').toLowerCase() !== commonParent.join('/').toLowerCase())) commonParent.pop();
+      const windowsSource = !linkedSource.root.startsWith('/');
+      const parentKey = parts => windowsSource ? parts.join('/').toLowerCase() : parts.join('/');
+      while (commonParent.length && parentParts.some(parts => parentKey(parts.slice(0, commonParent.length)) !== parentKey(commonParent))) commonParent.pop();
       const excluded = new Set(linkedSource.removed || []);
       const byPath = new Map((relink ? [] : folderFiles || []).map(item => [item.path, item]));
-      const legacySourcePath = entry => linkedSource.kind === 'files' ? `files/${entry.absolutePath.replaceAll('\\', '/').split('/').pop()}` : `${prefix}/${entry.path}`;
-      const availablePaths = new Set(listing.files.filter(item => !item.missing).flatMap(item => [item.absolutePath.replaceAll('\\', '/'), legacySourcePath(item)]));
+      const legacySourcePath = entry => linkedSource.kind === 'files' ? `files/${sourcePath(entry.absolutePath).split('/').pop()}` : `${prefix}/${entry.path}`;
+      const availablePaths = new Set(listing.files.filter(item => !item.missing).flatMap(item => [sourcePath(item.absolutePath), legacySourcePath(item)]));
       const missing = [...byPath.keys()].filter(path => !excluded.has(path) && !availablePaths.has(path));
       if (missing.length && !linkedSource.branch && (linkedSource.loadedBranch || '') === '') throw new Error(`源文件已不存在：${missing.join('、')}。请移除对应文件后重试`);
       const loaded = [];
       for (const entry of listing.files) {
-        const path = entry.absolutePath.replaceAll('\\', '/');
+        const path = sourcePath(entry.absolutePath);
         const legacyPath = legacySourcePath(entry);
         if (excluded.has(path) || excluded.has(legacyPath)) { excluded.delete(legacyPath); excluded.add(path); continue; }
         if (entry.missing) {
@@ -645,7 +651,7 @@ function mountSchemaDiff() {
     el('detected-hint').textContent = batch.length ? (!el('connection').value ? `已识别 ${batch.length} 个库，请选择连接` : missing.length ? `已识别 ${batch.length} 个库；不可访问：${missing.map(item => item.database).join('、')}` : `已识别 ${batch.length} 个库${empty.length ? `；空结构跳过：${empty.map(item => item.database).join('、')}` : ''}`) : '';
   }
   function mappingKey(path) {
-    let normalized = path.replaceAll('\\', '/');
+    let normalized = sourcePath(path);
     if (/^(?:[a-z]:\/|\/\/)/i.test(normalized)) normalized = normalized.toLowerCase();
     return JSON.stringify([currentWorkspaceId || el('connection').value, normalized]);
   }
@@ -932,17 +938,45 @@ function mountSchemaDiff() {
   el('strict-match').addEventListener('change', changeSettings);
   el('database-template').addEventListener('input', changeSettings);
   el('remove-file').addEventListener('click', () => { const name = file?.name; clearSources(); status(`已移除 ${name || 'SQL 文件'}`); });
-  async function linkLocalSource(kind) {
+  const sourcePathDialog = el('source-path-dialog'), sourcePaths = el('source-paths'), sourcePathError = el('source-path-error');
+  let sourcePathKind;
+  async function linkLocalSource(kind, paths) {
     closeSourceMenu(); if (!currentWorkspaceId || busy) return;
     setBusy(true);
+    sourcePathError.hidden = true;
+    sourcePaths.disabled = el('confirm-source-path').disabled = el('cancel-source-path').disabled = true;
     try {
-      const selection = await window.dbxPlugin.invoke(kind === 'files' ? 'source/pick-files' : 'source/pick', { connectionId: currentWorkspaceId }, { timeoutMs: 300000 });
+      const selection = await window.dbxPlugin.invoke(kind === 'files' ? 'source/pick-files' : 'source/pick', { connectionId: currentWorkspaceId, paths }, { timeoutMs: 300000 });
       if (!selection) return;
-      linkedSource = { root: selection.root, kind: selection.kind, prefix: kind === 'files' ? 'files' : selection.root.replaceAll('\\', '/').replace(/\/$/, '').split('/').pop() || 'SQL', removed: [] };
+      if (selection.requiresPaths) {
+        sourcePathKind = kind;
+        el('source-path-title').textContent = kind === 'files' ? '关联本地文件' : '关联本地目录';
+        el('source-path-label').textContent = kind === 'files' ? 'SQL 文件绝对路径（每行一个）' : '目录绝对路径';
+        sourcePaths.value = '';
+        sourcePaths.rows = kind === 'files' ? 4 : 2;
+        sourcePathDialog.showModal();
+        return;
+      }
+      if (sourcePathDialog.open) sourcePathDialog.close();
+      linkedSource = { root: selection.root, kind: selection.kind, prefix: kind === 'files' ? 'files' : sourcePath(selection.root).replace(/\/$/, '').split('/').pop() || 'SQL', removed: [] };
       await refreshLinkedSource(true);
-    } catch (error) { status(error.message || String(error), true); }
-    finally { setBusy(false); }
+    } catch (error) {
+      if (sourcePathDialog.open) { sourcePathError.textContent = error.message || String(error); sourcePathError.hidden = false; }
+      else status(error.message || String(error), true);
+    } finally {
+      setBusy(false);
+      sourcePaths.disabled = el('confirm-source-path').disabled = el('cancel-source-path').disabled = false;
+      if (sourcePathDialog.open) sourcePaths.focus();
+    }
   }
+  el('source-path-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const paths = sourcePaths.value.split('\n').filter(path => path.trim());
+    if (paths.length) void linkLocalSource(sourcePathKind, paths);
+    else { sourcePathError.textContent = '请输入绝对路径'; sourcePathError.hidden = false; sourcePaths.focus(); }
+  });
+  el('cancel-source-path').addEventListener('click', () => sourcePathDialog.close());
+  sourcePathDialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
   el('link-files').addEventListener('click', () => linkLocalSource('files'));
   el('link-folder').addEventListener('click', () => linkLocalSource('directory'));
   el('refresh-source').addEventListener('click', async () => {

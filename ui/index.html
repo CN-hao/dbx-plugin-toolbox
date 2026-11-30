@@ -81,6 +81,7 @@ h2 { font-size: 13px; font-weight: 600; }
 .text-input:focus-visible, .setting-toggle input:focus-visible { outline: 2px solid var(--color-ring, #2879ca); outline-offset: 2px; }
 .text-input::placeholder { color: var(--color-muted-foreground, #697481); }
 .text-input:disabled { opacity: .6; }
+.source-path-input { height: auto; margin: 6px 0 12px; padding: 8px 9px; resize: vertical; }
 .source-menu { position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; min-width: 150px; padding: 4px; border: 1px solid var(--color-border, #dce1e5); border-radius: var(--radius-sm, 4px); background: var(--color-background, #fff); box-shadow: 0 6px 18px #0002; }
 .source-option { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 3px; color: var(--color-foreground, #20242b); background: transparent; text-align: left; font-size: 12px; }
 .source-option svg { width: 14px; height: 14px; color: var(--color-muted-foreground, #697481); }
@@ -588,6 +589,15 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
 </svg></span><h2 id="dialog-title">连接尚未打开</h2></div>
     <p id="dialog-description">请先在 DBX 的连接列表中双击该连接，连接成功后返回这里重试。</p>
     <div class="dialog-actions"><button id="dialog-close" class="btn btn-secondary" type="button">知道了</button><button id="dialog-retry" class="btn btn-primary" type="button">重试</button></div>
+  </dialog>
+  <dialog id="source-path-dialog" class="connection-dialog" aria-labelledby="source-path-title">
+    <form id="source-path-form">
+      <h2 id="source-path-title">关联本地来源</h2>
+      <label id="source-path-label" for="source-paths">绝对路径</label>
+      <textarea id="source-paths" class="text-input source-path-input" rows="4" aria-describedby="source-path-error" spellcheck="false" required></textarea>
+      <p id="source-path-error" class="mapping-error" role="status" hidden></p>
+      <div class="dialog-actions"><button id="cancel-source-path" class="btn btn-secondary" type="button">取消</button><button id="confirm-source-path" class="btn btn-primary" type="submit">关联</button></div>
+    </form>
   </dialog>
   <dialog id="settings-dialog" class="connection-dialog settings-dialog" aria-labelledby="settings-title">
     <div class="settings-heading"><div><h2 id="settings-title">工作区设置</h2><p id="settings-connection" class="field-hint"></p></div><button id="close-settings" class="icon-button" type="button" title="关闭" aria-label="关闭设置"><svg
@@ -2896,6 +2906,9 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
       function quoteIdentifier(value) {
         return "`" + value.replaceAll("`", "``") + "`";
       }
+      function sourcePath(path) {
+        return path.startsWith("/") ? path : path.replaceAll("\\", "/");
+      }
       function ensureResult(result) {
         if (!result || result.truncated || !Array.isArray(result.rows) || !Array.isArray(result.columns)) {
           throw new Error("\u6570\u636E\u5E93\u8FD4\u56DE\u7ED3\u679C\u4E0D\u5B8C\u6574\uFF0C\u5DF2\u505C\u6B62\u5BF9\u6BD4");
@@ -3313,18 +3326,20 @@ ${statement}`);
             const listing = await window.dbxPlugin.invoke("source/list", { connectionId }, { timeoutMs: 6e4 });
             if (listing.root !== linkedSource.root) throw new Error("\u6765\u6E90\u5DF2\u53D8\u66F4\uFF0C\u8BF7\u91CD\u65B0\u5173\u8054");
             const prefix = linkedSource.prefix;
-            const parentParts = listing.files.map((entry) => entry.absolutePath.replaceAll("\\", "/").split("/").slice(0, -1));
+            const parentParts = listing.files.map((entry) => sourcePath(entry.absolutePath).split("/").slice(0, -1));
             const commonParent = [...parentParts[0] || []];
-            while (commonParent.length && parentParts.some((parts) => parts.slice(0, commonParent.length).join("/").toLowerCase() !== commonParent.join("/").toLowerCase())) commonParent.pop();
+            const windowsSource = !linkedSource.root.startsWith("/");
+            const parentKey = (parts) => windowsSource ? parts.join("/").toLowerCase() : parts.join("/");
+            while (commonParent.length && parentParts.some((parts) => parentKey(parts.slice(0, commonParent.length)) !== parentKey(commonParent))) commonParent.pop();
             const excluded = new Set(linkedSource.removed || []);
             const byPath = new Map((relink ? [] : folderFiles || []).map((item) => [item.path, item]));
-            const legacySourcePath = (entry) => linkedSource.kind === "files" ? `files/${entry.absolutePath.replaceAll("\\", "/").split("/").pop()}` : `${prefix}/${entry.path}`;
-            const availablePaths = new Set(listing.files.filter((item) => !item.missing).flatMap((item) => [item.absolutePath.replaceAll("\\", "/"), legacySourcePath(item)]));
+            const legacySourcePath = (entry) => linkedSource.kind === "files" ? `files/${sourcePath(entry.absolutePath).split("/").pop()}` : `${prefix}/${entry.path}`;
+            const availablePaths = new Set(listing.files.filter((item) => !item.missing).flatMap((item) => [sourcePath(item.absolutePath), legacySourcePath(item)]));
             const missing = [...byPath.keys()].filter((path) => !excluded.has(path) && !availablePaths.has(path));
             if (missing.length && !linkedSource.branch && (linkedSource.loadedBranch || "") === "") throw new Error(`\u6E90\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728\uFF1A${missing.join("\u3001")}\u3002\u8BF7\u79FB\u9664\u5BF9\u5E94\u6587\u4EF6\u540E\u91CD\u8BD5`);
             const loaded = [];
             for (const entry of listing.files) {
-              const path = entry.absolutePath.replaceAll("\\", "/");
+              const path = sourcePath(entry.absolutePath);
               const legacyPath = legacySourcePath(entry);
               if (excluded.has(path) || excluded.has(legacyPath)) {
                 excluded.delete(legacyPath);
@@ -3758,7 +3773,7 @@ ${statement}`);
           el("detected-hint").textContent = batch.length ? !el("connection").value ? `\u5DF2\u8BC6\u522B ${batch.length} \u4E2A\u5E93\uFF0C\u8BF7\u9009\u62E9\u8FDE\u63A5` : missing.length ? `\u5DF2\u8BC6\u522B ${batch.length} \u4E2A\u5E93\uFF1B\u4E0D\u53EF\u8BBF\u95EE\uFF1A${missing.map((item) => item.database).join("\u3001")}` : `\u5DF2\u8BC6\u522B ${batch.length} \u4E2A\u5E93${empty.length ? `\uFF1B\u7A7A\u7ED3\u6784\u8DF3\u8FC7\uFF1A${empty.map((item) => item.database).join("\u3001")}` : ""}` : "";
         }
         function mappingKey(path) {
-          let normalized = path.replaceAll("\\", "/");
+          let normalized = sourcePath(path);
           if (/^(?:[a-z]:\/|\/\/)/i.test(normalized)) normalized = normalized.toLowerCase();
           return JSON.stringify([currentWorkspaceId || el("connection").value, normalized]);
         }
@@ -4154,21 +4169,54 @@ ${issue}`;
           clearSources();
           status(`\u5DF2\u79FB\u9664 ${name || "SQL \u6587\u4EF6"}`);
         });
-        async function linkLocalSource(kind) {
+        const sourcePathDialog = el("source-path-dialog"), sourcePaths = el("source-paths"), sourcePathError = el("source-path-error");
+        let sourcePathKind;
+        async function linkLocalSource(kind, paths) {
           closeSourceMenu();
           if (!currentWorkspaceId || busy) return;
           setBusy(true);
+          sourcePathError.hidden = true;
+          sourcePaths.disabled = el("confirm-source-path").disabled = el("cancel-source-path").disabled = true;
           try {
-            const selection = await window.dbxPlugin.invoke(kind === "files" ? "source/pick-files" : "source/pick", { connectionId: currentWorkspaceId }, { timeoutMs: 3e5 });
+            const selection = await window.dbxPlugin.invoke(kind === "files" ? "source/pick-files" : "source/pick", { connectionId: currentWorkspaceId, paths }, { timeoutMs: 3e5 });
             if (!selection) return;
-            linkedSource = { root: selection.root, kind: selection.kind, prefix: kind === "files" ? "files" : selection.root.replaceAll("\\", "/").replace(/\/$/, "").split("/").pop() || "SQL", removed: [] };
+            if (selection.requiresPaths) {
+              sourcePathKind = kind;
+              el("source-path-title").textContent = kind === "files" ? "\u5173\u8054\u672C\u5730\u6587\u4EF6" : "\u5173\u8054\u672C\u5730\u76EE\u5F55";
+              el("source-path-label").textContent = kind === "files" ? "SQL \u6587\u4EF6\u7EDD\u5BF9\u8DEF\u5F84\uFF08\u6BCF\u884C\u4E00\u4E2A\uFF09" : "\u76EE\u5F55\u7EDD\u5BF9\u8DEF\u5F84";
+              sourcePaths.value = "";
+              sourcePaths.rows = kind === "files" ? 4 : 2;
+              sourcePathDialog.showModal();
+              return;
+            }
+            if (sourcePathDialog.open) sourcePathDialog.close();
+            linkedSource = { root: selection.root, kind: selection.kind, prefix: kind === "files" ? "files" : sourcePath(selection.root).replace(/\/$/, "").split("/").pop() || "SQL", removed: [] };
             await refreshLinkedSource(true);
           } catch (error) {
-            status(error.message || String(error), true);
+            if (sourcePathDialog.open) {
+              sourcePathError.textContent = error.message || String(error);
+              sourcePathError.hidden = false;
+            } else status(error.message || String(error), true);
           } finally {
             setBusy(false);
+            sourcePaths.disabled = el("confirm-source-path").disabled = el("cancel-source-path").disabled = false;
+            if (sourcePathDialog.open) sourcePaths.focus();
           }
         }
+        el("source-path-form").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const paths = sourcePaths.value.split("\n").filter((path) => path.trim());
+          if (paths.length) void linkLocalSource(sourcePathKind, paths);
+          else {
+            sourcePathError.textContent = "\u8BF7\u8F93\u5165\u7EDD\u5BF9\u8DEF\u5F84";
+            sourcePathError.hidden = false;
+            sourcePaths.focus();
+          }
+        });
+        el("cancel-source-path").addEventListener("click", () => sourcePathDialog.close());
+        sourcePathDialog.addEventListener("cancel", (event) => {
+          if (busy) event.preventDefault();
+        });
         el("link-files").addEventListener("click", () => linkLocalSource("files"));
         el("link-folder").addEventListener("click", () => linkLocalSource("directory"));
         el("refresh-source").addEventListener("click", async () => {

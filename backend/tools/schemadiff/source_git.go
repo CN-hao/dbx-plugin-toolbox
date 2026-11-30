@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -66,7 +67,7 @@ func sourceRepository(source sourceConfig) (*git.Repository, string, error) {
 		if err != nil {
 			return nil, "", err
 		}
-		if result != nil && !strings.EqualFold(root, found) {
+		if result != nil && root != found && !(runtime.GOOS == "windows" && strings.EqualFold(root, found)) {
 			return nil, "", fmt.Errorf("所选文件不属于同一 Git 工作目录")
 		}
 		result, root = repository, found

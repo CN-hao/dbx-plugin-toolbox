@@ -57,6 +57,15 @@
     <p id="dialog-description">请先在 DBX 的连接列表中双击该连接，连接成功后返回这里重试。</p>
     <div class="dialog-actions"><button id="dialog-close" class="btn btn-secondary" type="button">知道了</button><button id="dialog-retry" class="btn btn-primary" type="button">重试</button></div>
   </dialog>
+  <dialog id="source-path-dialog" class="connection-dialog" aria-labelledby="source-path-title">
+    <form id="source-path-form">
+      <h2 id="source-path-title">关联本地来源</h2>
+      <label id="source-path-label" for="source-paths">绝对路径</label>
+      <textarea id="source-paths" class="text-input source-path-input" rows="4" aria-describedby="source-path-error" spellcheck="false" required></textarea>
+      <p id="source-path-error" class="mapping-error" role="status" hidden></p>
+      <div class="dialog-actions"><button id="cancel-source-path" class="btn btn-secondary" type="button">取消</button><button id="confirm-source-path" class="btn btn-primary" type="submit">关联</button></div>
+    </form>
+  </dialog>
   <dialog id="settings-dialog" class="connection-dialog settings-dialog" aria-labelledby="settings-title">
     <div class="settings-heading"><div><h2 id="settings-title">工作区设置</h2><p id="settings-connection" class="field-hint"></p></div><button id="close-settings" class="icon-button" type="button" title="关闭" aria-label="关闭设置">{{icon:x}}</button></div>
     <label class="setting-toggle" for="strict-match"><span>严格库名匹配</span><input id="strict-match" type="checkbox" role="switch" disabled></label>
