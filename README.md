@@ -1,5 +1,7 @@
 # DBX 插件工具箱（dbx-toolbox）
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 DBX 插件工具箱是 DBX 的工具应用集合。打开插件先进入桌面，点击应用图标进入工具，左上角返回按钮回到桌面，再次进入保留本次状态。目前提供“结构对比”：比较已打开的 MySQL 连接与本地建表 SQL，预览并保存待审核的差异脚本。前端使用 JavaScript，Go 后端直接引用 `sqldef`，不需要安装 `mysqldef.exe`。
 
 ## 项目结构与扩展
@@ -79,4 +81,6 @@ cd ..
 npm test
 ```
 
-第三方依赖许可证位于 `third_party/`。
+## 开源协议
+
+本项目自身代码采用 MIT License，详见 [LICENSE](LICENSE)。`third_party/` 中的第三方依赖保留各自的许可证和版权声明；发布插件时请一并保留这些文件。

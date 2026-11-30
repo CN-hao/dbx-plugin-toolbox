@@ -6,4 +6,4 @@ directory = "backend"
 binary = "dbx-plugin-dbx-toolbox"
 
 [package]
-include = ["assets", "ui", "third_party"]
+include = ["LICENSE", "assets", "ui", "third_party"]

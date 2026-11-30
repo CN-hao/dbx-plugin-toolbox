@@ -1,4 +1,4 @@
-module github.com/mountain/dbx-toolbox
+module github.com/CN-hao/dbx-toolbox
 
 go 1.26.0
 
