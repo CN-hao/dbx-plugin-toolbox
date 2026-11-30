@@ -678,7 +678,7 @@ function mountSchemaDiff() {
     }
   }
   function resolveMapping(path, explicitDatabase) {
-    const mapping = { database: '', autoCreate: false, mappingError: '', savedMissing: '', templateMapping: null, templateOverride: false };
+    const mapping = { database: '', autoCreate: false, mappingError: '', savedMissing: '', templateMapping: null };
     if (settings.strictMatch) {
       if (databasesLoaded) {
         try { Object.assign(mapping, strictDatabaseMapping(databases, settings.template, path, lowerCaseTableNames, explicitDatabase)); }
@@ -687,7 +687,6 @@ function mountSchemaDiff() {
           mapping.templateMapping = { database: mapping.database, autoCreate: mapping.autoCreate };
           const saved = savedMappings[mappingKey(path, true)];
           if (saved) {
-            mapping.templateOverride = true;
             mapping.database = databases.includes(saved) ? saved : '';
             mapping.savedMissing = mapping.database ? '' : saved;
             mapping.autoCreate = false;
@@ -738,15 +737,21 @@ function mountSchemaDiff() {
   }
   function setMappingOptions(select, item, placeholder) {
     const template = item.templateMapping;
-    const label = template?.database ? `按模板：${template.database}${template.autoCreate ? '（待建库）' : ''}` : '按模板（未匹配）';
-    select.replaceChildren(new Option(template ? label : placeholder, ''));
-    for (const name of databases) {
-      if (template?.database === name) continue;
-      const override = item.templateOverride && item.database === name;
-      select.add(new Option(override ? `${name}（偏离模板）` : name, name));
+    select.replaceChildren(new Option(placeholder, ''));
+    select.options[0].disabled = !!template?.database;
+    for (const name of databases) select.add(new Option(name, name));
+    if (template?.autoCreate) select.add(new Option(`${template.database}（待建库）`, template.database));
+    select.value = item.database;
+  }
+  function chooseMapping(path, item, database) {
+    const templateDatabase = item.templateMapping?.database;
+    saveMapping(path, database === templateDatabase ? '' : database, settings.strictMatch);
+    if (settings.strictMatch && database && database !== templateDatabase && database !== item.database) {
+      el('template-choice-message').textContent = templateDatabase
+        ? `模板目标库为「${templateDatabase}」，本文件将使用你选择的「${database}」。`
+        : `库名模板未能确定目标库，本文件将使用你选择的「${database}」。`;
+      el('template-choice-dialog').showModal();
     }
-    select.value = template && !item.templateOverride ? '' : item.database;
-    if (item.templateOverride && item.database) select.title = `${item.database}（偏离模板） · ${label}`;
   }
   function restoreSingleMapping() {
     if (!file) return;
@@ -793,7 +798,7 @@ function mountSchemaDiff() {
       setMappingOptions(select, item, databases.length ? '选择数据库' : '没有可用数据库');
       select.addEventListener('change', () => {
         if (settings.strictMatch && item.explicitDatabase) return;
-        saveMapping(item.path, select.value, settings.strictMatch);
+        chooseMapping(item.path, item, select.value);
         remapFiles(); invalidate();
       });
       check.addEventListener('change', () => { item.enabled = check.checked; item.autoExcluded = false; invalidate(); renderMappings(); });
@@ -956,6 +961,7 @@ function mountSchemaDiff() {
   document.addEventListener('click', event => { if (!event.target.closest('.source-actions')) closeSourceMenu(); });
   document.addEventListener('focusin', event => { if (!event.target.closest('.source-actions')) closeSourceMenu(); });
   el('dialog-close').addEventListener('click', () => el('connection-dialog').close());
+  el('template-choice-close').addEventListener('click', () => el('template-choice-dialog').close());
   el('open-settings').addEventListener('click', () => {
     closeChoice(); closeConnectionMenu(); closeSourceMenu(); renderSettings();
     el('settings-dialog').showModal();
@@ -1029,7 +1035,7 @@ function mountSchemaDiff() {
   });
   el('database').addEventListener('change', () => {
     if (file && !folderFiles && !batch.length && el('connection').value) {
-      saveMapping(`files/${file.name}`, el('database').value, settings.strictMatch);
+      chooseMapping(`files/${file.name}`, file, el('database').value);
       restoreSingleMapping();
     }
     invalidate();

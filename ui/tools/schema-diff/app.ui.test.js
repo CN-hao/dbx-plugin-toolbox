@@ -50,16 +50,21 @@ test('库名模板允许改选，刷新保留改选，修改模板重新预选',
     await waitFor(() => selectedLabel()?.includes('users（待建库）') && !el('refresh-source').disabled);
     selection().value = 'other';
     selection().dispatchEvent(new window.Event('change'));
-    assert.match(selectedLabel(), /other（偏离模板）/);
+    assert.equal(selectedLabel(), 'other');
+    assert.equal(el('template-choice-dialog').open, true);
+    assert.match(el('template-choice-message').textContent, /「users」.*「other」/);
+    el('template-choice-close').click();
     el('refresh-source').click();
     await waitFor(() => !el('refresh-source').disabled);
-    assert.match(selectedLabel(), /other（偏离模板）/);
+    assert.equal(selectedLabel(), 'other');
+    assert.equal(el('template-choice-dialog').open, false);
     el('database-template').value = 'dev_{fileName}';
     el('database-template').dispatchEvent(new window.Event('input'));
-    assert.equal(selectedLabel(), '按模板：dev_users');
+    assert.equal(selectedLabel(), 'dev_users');
+    assert.equal(el('template-choice-dialog').open, false);
     el('database-template').value = '{fileName}';
     el('database-template').dispatchEvent(new window.Event('input'));
-    assert.equal(selectedLabel(), '按模板：users（待建库）');
+    assert.equal(selectedLabel(), 'users（待建库）');
   } finally { await window.happyDOM.abort(); }
 });
 

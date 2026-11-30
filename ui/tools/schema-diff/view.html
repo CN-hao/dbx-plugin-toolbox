@@ -57,6 +57,11 @@
     <p id="dialog-description">请先在 DBX 的连接列表中双击该连接，连接成功后返回这里重试。</p>
     <div class="dialog-actions"><button id="dialog-close" class="btn btn-secondary" type="button">知道了</button><button id="dialog-retry" class="btn btn-primary" type="button">重试</button></div>
   </dialog>
+  <dialog id="template-choice-dialog" class="connection-dialog" aria-labelledby="template-choice-title" aria-describedby="template-choice-message">
+    <div class="dialog-heading"><span class="dialog-icon">{{icon:circle-alert}}</span><h2 id="template-choice-title">选库与模板不同</h2></div>
+    <p id="template-choice-message"></p>
+    <div class="dialog-actions"><button id="template-choice-close" class="btn btn-primary" type="button">知道了</button></div>
+  </dialog>
   <dialog id="source-path-dialog" class="connection-dialog" aria-labelledby="source-path-title">
     <form id="source-path-form">
       <h2 id="source-path-title">关联本地来源</h2>
