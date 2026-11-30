@@ -14,7 +14,7 @@ DBX 插件工具箱是 DBX 的工具应用集合。打开插件先进入桌面�
 
 增加工具时，在 `ui/tools/<tool-id>/` 提供 `view.html`、`style.css` 和初始化入口，在注册表增加一个应用；视图放置 `data-tool-home` 返回按钮，工具内 DOM ID 和 CSS 类名使用独立前缀。后端工具放入 `backend/tools/<package>/`，实现 SDK Handler，并在主路由中注册专属方法前缀。不要复用其他工具的来源配置、工作区路径或接口命名空间；首页不放尚未实现的应用。
 
-GitHub 仓库名使用 `dbx-toolbox`，后端可执行文件为 `dbx-plugin-dbx-toolbox`。为兼容旧版数据，插件 ID `com.mountain.schema-diff`、工作台 ID、结构对比的 `schema/`、`source/`、`workspace/` 接口和工作区存储位置保持不变。安装包文件名仍以插件 ID 开头。
+插件 ID 为 `dbx-toolbox`，发布者 ID 为 `cn-hao`，工作台 ID 为 `dbx-toolbox.workbench`。安装包文件名以 `dbx-toolbox-` 开头。从 v0.9.10 起，DBX 会将工具箱识别为新插件，已有开发包的工作区和选库映射不会自动迁移。
 
 ## 本地构建
 
@@ -28,7 +28,7 @@ npx --yes @dbx-app/plugin-cli@0.1.10 package .
 
 安装包位于 `dist/`。本地使用时，在 DBX 插件中心设置中启用“允许安装未签名开发包”，再从本地导入 `.dbxp`。这是开发包，尚未经过商店审核。
 
-GitHub Release 发布时，仓库的 `Release DBX Toolbox` 工作流会构建插件并上传 `.dbxp` 和 `.artifact.json`。发布前同步更新 `manifest.json` 与 `backend/main.go` 中的版本号。
+GitHub Release 发布时，仓库的 `Release DBX Toolbox` 工作流会构建各平台插件包，并上传 `.dbxp` 和 `release-candidates.json`。发布前同步更新 `manifest.json` 与 `backend/main.go` 中的版本号。
 
 ## 使用
 

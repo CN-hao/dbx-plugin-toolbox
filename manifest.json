@@ -1,10 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/t8y2/dbx/main/plugins/manifest.schema.json",
   "manifest_version": 1,
-  "id": "com.mountain.schema-diff",
+  "id": "dbx-toolbox",
   "name": "DBX 插件工具箱",
-  "version": "0.9.9",
-  "publisher": "mountain",
+  "version": "0.9.10",
+  "publisher": "cn-hao",
   "description": "数据库工具应用集合，提供本地 SQL 与数据库结构对比、变更脚本生成。",
   "icon": "assets/plugin.svg",
   "permissions": ["host.connections:read", "host.data:read", "host.storage"],
@@ -15,7 +15,7 @@
   },
   "contributions": [{
     "type": "workbench",
-    "id": "com.mountain.schema-diff.workbench",
+    "id": "dbx-toolbox.workbench",
     "label": "DBX 插件工具箱",
     "description": "打开工具桌面，选择数据库工具应用。",
     "icon": "assets/plugin.svg"

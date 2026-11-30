@@ -24,8 +24,8 @@ test('普通 SQL 无库名时由用户选库；USE 或库名前缀自动分库',
 });
 
 test('自动选择默认数据库或包含结构文件名的数据库，不猜测存在歧义的数据库', () => {
-  assert.equal(chooseDatabase(['mountain-player', 'mountain-match'], '', 'mountain-match', 'Player.sql'), 'mountain-match');
-  assert.equal(chooseDatabase(['mountain-player', 'mountain-match'], '', '', 'Player.sql'), 'mountain-player');
+  assert.equal(chooseDatabase(['prod-player', 'prod-match'], '', 'prod-match', 'Player.sql'), 'prod-match');
+  assert.equal(chooseDatabase(['prod-player', 'prod-match'], '', '', 'Player.sql'), 'prod-player');
   assert.equal(chooseDatabase(['prod-Player-db'], '', '', 'player.SQL'), 'prod-Player-db');
   assert.equal(chooseDatabase(['player', 'prod-player-db'], '', '', 'PLAYER.sql'), 'player');
   assert.equal(chooseDatabase(['a-player', 'b-player'], '', '', 'Player.sql'), '');
