@@ -69,7 +69,8 @@ h2 { font-size: 13px; font-weight: 600; }
 .settings-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .settings-dialog { max-height: calc(100dvh - 32px); overflow: auto; }
 .settings-dialog .field-hint { margin: 6px 0 0; font-size: 12px; }
-.settings-dialog .setting-toggle { margin-top: 22px; margin-bottom: 16px; }
+.settings-dialog .setting-toggle { margin-top: 22px; margin-bottom: 0; }
+.setting-toggle + .field-hint { margin-bottom: 16px; }
 .settings-actions { margin-top: 22px; }
 .setting-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; margin-bottom: 10px; font-size: 12px; }
 .setting-toggle input { appearance: none; flex: none; width: 28px; height: 16px; margin: 0; padding: 2px; border-radius: 8px; background: var(--color-muted-foreground, #697481); cursor: pointer; }
@@ -635,7 +636,8 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
   <path d="M18 6 6 18" />
   <path d="m6 6 12 12" />
 </svg></button></div>
-    <label class="setting-toggle" for="strict-match"><span>按库名模板预选</span><input id="strict-match" type="checkbox" role="switch" disabled></label>
+    <label class="setting-toggle" for="strict-match"><span>按库名模板预选</span><input id="strict-match" type="checkbox" role="switch" aria-describedby="database-template-hint" disabled></label>
+    <p id="database-template-hint" class="field-hint">关闭：优先匹配与 SQL 文件同名的库，再匹配唯一的 -文件名 或 _文件名 后缀。<br>开启：按模板预选同名库；没有则生成建库语句，仍可手动改选。</p>
     <div id="strict-match-options" hidden>
       <div class="field-label"><label for="database-template" title="{fileName} 替换为小写 SQL 文件名，不含 .sql；不含占位符时使用固定库名。">库名模板</label></div>
       <input id="database-template" class="text-input" type="text" value="{fileName}" placeholder="{fileName}" autocomplete="off" spellcheck="false" disabled>

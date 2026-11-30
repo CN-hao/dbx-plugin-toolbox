@@ -62,7 +62,8 @@ h2 { font-size: 13px; font-weight: 600; }
 .settings-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .settings-dialog { max-height: calc(100dvh - 32px); overflow: auto; }
 .settings-dialog .field-hint { margin: 6px 0 0; font-size: 12px; }
-.settings-dialog .setting-toggle { margin-top: 22px; margin-bottom: 16px; }
+.settings-dialog .setting-toggle { margin-top: 22px; margin-bottom: 0; }
+.setting-toggle + .field-hint { margin-bottom: 16px; }
 .settings-actions { margin-top: 22px; }
 .setting-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; margin-bottom: 10px; font-size: 12px; }
 .setting-toggle input { appearance: none; flex: none; width: 28px; height: 16px; margin: 0; padding: 2px; border-radius: 8px; background: var(--color-muted-foreground, #697481); cursor: pointer; }

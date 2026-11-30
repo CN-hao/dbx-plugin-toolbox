@@ -73,7 +73,8 @@
   </dialog>
   <dialog id="settings-dialog" class="connection-dialog settings-dialog" aria-labelledby="settings-title">
     <div class="settings-heading"><div><h2 id="settings-title">工作区设置</h2><p id="settings-connection" class="field-hint"></p></div><button id="close-settings" class="icon-button" type="button" title="关闭" aria-label="关闭设置">{{icon:x}}</button></div>
-    <label class="setting-toggle" for="strict-match"><span>按库名模板预选</span><input id="strict-match" type="checkbox" role="switch" disabled></label>
+    <label class="setting-toggle" for="strict-match"><span>按库名模板预选</span><input id="strict-match" type="checkbox" role="switch" aria-describedby="database-template-hint" disabled></label>
+    <p id="database-template-hint" class="field-hint">关闭：优先匹配与 SQL 文件同名的库，再匹配唯一的 -文件名 或 _文件名 后缀。<br>开启：按模板预选同名库；没有则生成建库语句，仍可手动改选。</p>
     <div id="strict-match-options" hidden>
       <div class="field-label"><label for="database-template" title="{fileName} 替换为小写 SQL 文件名，不含 .sql；不含占位符时使用固定库名。">库名模板</label></div>
       <input id="database-template" class="text-input" type="text" value="{fileName}" placeholder="{fileName}" autocomplete="off" spellcheck="false" disabled>
