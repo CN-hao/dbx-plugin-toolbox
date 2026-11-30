@@ -1,4 +1,5 @@
 {
+  "name": "dbx-toolbox",
   "private": true,
   "scripts": {
     "build-ui": "node build-ui.js",

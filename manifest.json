@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/t8y2/dbx/main/plugins/manifest.schema.json",
   "manifest_version": 1,
   "id": "com.mountain.schema-diff",
-  "name": "DB工具箱",
+  "name": "DBX 插件工具箱",
   "version": "0.9.5",
   "publisher": "mountain",
   "description": "数据库工具应用集合，提供本地 SQL 与数据库结构对比、变更脚本生成。",
@@ -10,13 +10,13 @@
   "permissions": ["host.connections:read", "host.data:read", "host.storage"],
   "engines": { "dbx": ">=0.6.0", "host_api": "^1.4" },
   "entrypoints": {
-    "backend": { "executable": "bin/dbx-plugin-dbx-schema-diff" },
+    "backend": { "executable": "bin/dbx-plugin-dbx-toolbox" },
     "ui": { "root": "ui", "entry": "ui/index.html" }
   },
   "contributions": [{
     "type": "workbench",
     "id": "com.mountain.schema-diff.workbench",
-    "label": "DB工具箱",
+    "label": "DBX 插件工具箱",
     "description": "打开工具桌面，选择数据库工具应用。",
     "icon": "assets/plugin.svg"
   }]

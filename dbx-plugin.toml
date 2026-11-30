@@ -3,7 +3,7 @@ schema_version = 1
 [backend]
 language = "go"
 directory = "backend"
-binary = "dbx-plugin-dbx-schema-diff"
+binary = "dbx-plugin-dbx-toolbox"
 
 [package]
 include = ["assets", "ui", "third_party"]

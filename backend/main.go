@@ -5,7 +5,7 @@ import (
 	"log"
 	"strings"
 
-	"github.com/mountain/dbx-schema-diff/tools/schemadiff"
+	"github.com/mountain/dbx-toolbox/tools/schemadiff"
 	dbxpluginsdk "github.com/t8y2/dbx/plugins/sdk/go/dbx-plugin-sdk"
 )
 

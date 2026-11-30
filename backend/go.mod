@@ -1,4 +1,4 @@
-module github.com/mountain/dbx-schema-diff
+module github.com/mountain/dbx-toolbox
 
 go 1.26.0
 
