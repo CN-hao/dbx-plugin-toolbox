@@ -637,7 +637,7 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
   <path d="m6 6 12 12" />
 </svg></button></div>
     <label class="setting-toggle" for="strict-match"><span>按库名模板预选</span><input id="strict-match" type="checkbox" role="switch" aria-describedby="database-template-hint" disabled></label>
-    <p id="database-template-hint" class="field-hint">关闭：优先匹配与 SQL 文件同名的库，再匹配唯一的 -文件名 或 _文件名 后缀。<br>开启：按模板预选同名库；没有则生成建库语句，仍可手动改选。</p>
+    <p id="database-template-hint" class="field-hint">关闭：优先匹配与 SQL 文件同名的库，再匹配唯一的包含文件名的库（忽略大小写）。<br>开启：按模板预选同名库；没有则生成建库语句，仍可手动改选。</p>
     <div id="strict-match-options" hidden>
       <div class="field-label"><label for="database-template" title="{fileName} 替换为小写 SQL 文件名，不含 .sql；不含占位符时使用固定库名。">库名模板</label></div>
       <input id="database-template" class="text-input" type="text" value="{fileName}" placeholder="{fileName}" autocomplete="off" spellcheck="false" disabled>
