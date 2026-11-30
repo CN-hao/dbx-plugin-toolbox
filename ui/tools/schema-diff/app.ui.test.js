@@ -16,6 +16,53 @@ async function waitFor(check) {
   throw new Error('界面状态未按预期更新');
 }
 
+test('库名模板允许改选，刷新保留改选，修改模板重新预选', async () => {
+  const window = new Window();
+  try {
+    const view = fs.readFileSync(path.join(__dirname, 'view.html'), 'utf8');
+    window.document.write(`<section id="tool-view-schema-diff">${view}</section>`);
+    window.Option = function (text, value) { const option = window.document.createElement('option'); option.textContent = text; option.value = value; return option; };
+    const sql = 'CREATE TABLE users (id int);', root = '/schemas';
+    window.dbxPlugin = {
+      ready: Promise.resolve(), capabilities: { connectionsApi: true, dataApi: true, fileTransfer: {} },
+      getConnections: async () => [{ id: 'conn', name: '连接', dialect: 'mysql', connected: true }],
+      queryData: async ({ sql: query }) => query === 'SHOW DATABASES'
+        ? { columns: ['Database'], rows: [['dev_users'], ['other']] }
+        : { columns: ['lower_case_table_names'], rows: [[0]] },
+      invoke: async method => {
+        if (method === 'source/pick') return { root, kind: 'directory' };
+        if (method === 'source/list') return { root, files: [{ path: 'users.sql', absolutePath: `${root}/users.sql`, size: sql.length }] };
+        if (method === 'source/read') return { data: Buffer.from(sql).toString('base64'), eof: true };
+        if (method === 'workspace/read') return { exists: false };
+        return {};
+      },
+    };
+    window.eval(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8') + '\nmountSchemaDiff();');
+    const el = id => window.document.getElementById(id);
+    const selection = () => el('file-mappings').querySelector('select');
+    const selectedLabel = () => selection()?.selectedOptions[0]?.textContent;
+    await waitFor(() => el('connection-menu').querySelector('button'));
+    el('connection-menu').querySelector('button').click();
+    await waitFor(() => !el('strict-match').disabled);
+    el('strict-match').checked = true;
+    el('strict-match').dispatchEvent(new window.Event('change'));
+    el('link-folder').click();
+    await waitFor(() => selectedLabel()?.includes('users（待建库）') && !el('refresh-source').disabled);
+    selection().value = 'other';
+    selection().dispatchEvent(new window.Event('change'));
+    assert.match(selectedLabel(), /other（偏离模板）/);
+    el('refresh-source').click();
+    await waitFor(() => !el('refresh-source').disabled);
+    assert.match(selectedLabel(), /other（偏离模板）/);
+    el('database-template').value = 'dev_{fileName}';
+    el('database-template').dispatchEvent(new window.Event('input'));
+    assert.equal(selectedLabel(), '按模板：dev_users');
+    el('database-template').value = '{fileName}';
+    el('database-template').dispatchEvent(new window.Event('input'));
+    assert.equal(selectedLabel(), '按模板：users（待建库）');
+  } finally { await window.happyDOM.abort(); }
+});
+
 test('连接状态、未连接提示、SQL 安全高亮和复制提示', async () => {
   const window = new Window();
   try {

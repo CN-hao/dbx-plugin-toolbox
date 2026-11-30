@@ -615,7 +615,7 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
   <path d="M18 6 6 18" />
   <path d="m6 6 12 12" />
 </svg></button></div>
-    <label class="setting-toggle" for="strict-match"><span>严格库名匹配</span><input id="strict-match" type="checkbox" role="switch" disabled></label>
+    <label class="setting-toggle" for="strict-match"><span>按库名模板预选</span><input id="strict-match" type="checkbox" role="switch" disabled></label>
     <div id="strict-match-options" hidden>
       <div class="field-label"><label for="database-template" title="{fileName} 替换为小写 SQL 文件名，不含 .sql；不含占位符时使用固定库名。">库名模板</label></div>
       <input id="database-template" class="text-input" type="text" value="{fileName}" placeholder="{fileName}" autocomplete="off" spellcheck="false" disabled>
@@ -3547,14 +3547,14 @@ ${statement}`);
             } catch {
               validInput = false;
             }
-          } else validInput = batch.length ? batch.every((item) => isEmptySchema(item.desiredSql) || databases.includes(item.database)) : !!el("database").value && !!file && !file.mappingError;
+          } else validInput = batch.length ? batch.every((item) => isEmptySchema(item.desiredSql) || databases.includes(item.database)) : !!file?.database && !file.mappingError;
           el("compare").disabled = busy || !ready || !databasesLoaded || !el("connection").value || !validInput;
           el("source-picker").disabled = busy || !ready || !el("connection").value;
           el("workspace-empty").hidden = !!file || !!folderFiles?.length || !!linkedSource;
           el("remove-file").disabled = busy;
           el("refresh-source").disabled = busy || !linkedSource;
           el("source-branch").disabled = busy || !linkedSource;
-          el("database").disabled = busy || settings.strictMatch || !databases.length;
+          el("database").disabled = busy || !databases.length;
           el("strict-match").disabled = busy || !ready || !currentWorkspaceId;
           el("open-settings").disabled = busy || !ready || !currentWorkspaceId;
           el("database-template").disabled = busy || !ready || !currentWorkspaceId || !settings.strictMatch;
@@ -3772,10 +3772,10 @@ ${statement}`);
           el("detected-databases").hidden = batch.length === 0;
           el("detected-hint").textContent = batch.length ? !el("connection").value ? `\u5DF2\u8BC6\u522B ${batch.length} \u4E2A\u5E93\uFF0C\u8BF7\u9009\u62E9\u8FDE\u63A5` : missing.length ? `\u5DF2\u8BC6\u522B ${batch.length} \u4E2A\u5E93\uFF1B\u4E0D\u53EF\u8BBF\u95EE\uFF1A${missing.map((item) => item.database).join("\u3001")}` : `\u5DF2\u8BC6\u522B ${batch.length} \u4E2A\u5E93${empty.length ? `\uFF1B\u7A7A\u7ED3\u6784\u8DF3\u8FC7\uFF1A${empty.map((item) => item.database).join("\u3001")}` : ""}` : "";
         }
-        function mappingKey(path) {
+        function mappingKey(path, templateOverride = false) {
           let normalized = sourcePath(path);
           if (/^(?:[a-z]:\/|\/\/)/i.test(normalized)) normalized = normalized.toLowerCase();
-          return JSON.stringify([currentWorkspaceId || el("connection").value, normalized]);
+          return JSON.stringify([currentWorkspaceId || el("connection").value, normalized, ...templateOverride ? ["template-override"] : []]);
         }
         function existingDatabase(name) {
           if (databases.includes(name)) return name;
@@ -3800,13 +3800,24 @@ ${statement}`);
           }
         }
         function resolveMapping(path, explicitDatabase) {
-          const mapping = { database: "", autoCreate: false, mappingError: "", savedMissing: "" };
+          const mapping = { database: "", autoCreate: false, mappingError: "", savedMissing: "", templateMapping: null, templateOverride: false };
           if (settings.strictMatch) {
             if (databasesLoaded) {
               try {
                 Object.assign(mapping, strictDatabaseMapping(databases, settings.template, path, lowerCaseTableNames, explicitDatabase));
               } catch (error) {
                 mapping.mappingError = error.message;
+              }
+              if (!explicitDatabase) {
+                mapping.templateMapping = { database: mapping.database, autoCreate: mapping.autoCreate };
+                const saved = savedMappings[mappingKey(path, true)];
+                if (saved) {
+                  mapping.templateOverride = true;
+                  mapping.database = databases.includes(saved) ? saved : "";
+                  mapping.savedMissing = mapping.database ? "" : saved;
+                  mapping.autoCreate = false;
+                  mapping.mappingError = "";
+                }
               }
             }
           } else {
@@ -3818,7 +3829,14 @@ ${statement}`);
         }
         function changeSettings() {
           if (!currentWorkspaceId) return;
+          const previousTemplate = settings.template.trim();
           settings = { strictMatch: el("strict-match").checked, template: el("database-template").value };
+          if (settings.template.trim() !== previousTemplate) {
+            const prefix = JSON.stringify([currentWorkspaceId]).slice(0, -1) + ",";
+            const overrides = Object.keys(savedMappings).filter((key) => key.startsWith(prefix) && key.endsWith(',"template-override"]'));
+            for (const key of overrides) delete savedMappings[key];
+            if (overrides.length) persistMappings();
+          }
           workspaceSettings[currentWorkspaceId] = { ...settings };
           if (storageAvailable) {
             const snapshot = { ...workspaceSettings };
@@ -3833,10 +3851,13 @@ ${statement}`);
           invalidate();
           updateBatchHint();
         }
-        function saveMapping(path, database) {
-          const key = mappingKey(path);
+        function saveMapping(path, database, templateOverride = false) {
+          const key = mappingKey(path, templateOverride);
           if (database) savedMappings[key] = database;
           else delete savedMappings[key];
+          persistMappings();
+        }
+        function persistMappings() {
           scheduleWorkspaceSave();
           if (storageAvailable) {
             const snapshot = { ...savedMappings };
@@ -3846,14 +3867,24 @@ ${statement}`);
             });
           }
         }
+        function setMappingOptions(select, item, placeholder) {
+          const template = item.templateMapping;
+          const label = template?.database ? `\u6309\u6A21\u677F\uFF1A${template.database}${template.autoCreate ? "\uFF08\u5F85\u5EFA\u5E93\uFF09" : ""}` : "\u6309\u6A21\u677F\uFF08\u672A\u5339\u914D\uFF09";
+          select.replaceChildren(new Option(template ? label : placeholder, ""));
+          for (const name of databases) {
+            if (template?.database === name) continue;
+            const override = item.templateOverride && item.database === name;
+            select.add(new Option(override ? `${name}\uFF08\u504F\u79BB\u6A21\u677F\uFF09` : name, name));
+          }
+          select.value = template && !item.templateOverride ? "" : item.database;
+          if (item.templateOverride && item.database) select.title = `${item.database}\uFF08\u504F\u79BB\u6A21\u677F\uFF09 \xB7 ${label}`;
+        }
         function restoreSingleMapping() {
           if (!file) return;
           Object.assign(file, resolveMapping(`files/${file.name}`));
           const select = el("database");
-          select.replaceChildren(new Option("\u9009\u62E9\u6570\u636E\u5E93", ""));
-          for (const name of databases) select.add(new Option(name, name));
-          if (file.autoCreate) select.add(new Option(`${file.database}\uFF08\u5F85\u5EFA\u5E93\uFF09`, file.database));
-          select.value = file.database;
+          select.title = "";
+          setMappingOptions(select, file, "\u9009\u62E9\u6570\u636E\u5E93");
           el("single-mapping-error").hidden = !file.mappingError && !file.savedMissing;
           el("single-mapping-error").textContent = file.mappingError || (file.savedMissing ? `\u5DF2\u4FDD\u5B58\u7684\u6570\u636E\u5E93 ${file.savedMissing} \u4E0D\u53EF\u8BBF\u95EE\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9` : "");
         }
@@ -3904,12 +3935,10 @@ ${statement}`);
             const select = document.createElement("select");
             select.setAttribute("aria-label", `${item.path} \u7684\u76EE\u6807\u6570\u636E\u5E93`);
             select.dataset.choiceKey = item.path;
-            select.add(new Option(databases.length ? "\u9009\u62E9\u6570\u636E\u5E93" : "\u8BF7\u5148\u9009\u62E9\u8FDE\u63A5", ""));
-            for (const db of databases) select.add(new Option(db, db));
-            select.value = item.database;
+            setMappingOptions(select, item, databases.length ? "\u9009\u62E9\u6570\u636E\u5E93" : "\u6CA1\u6709\u53EF\u7528\u6570\u636E\u5E93");
             select.addEventListener("change", () => {
-              if (settings.strictMatch) return;
-              saveMapping(item.path, select.value);
+              if (settings.strictMatch && item.explicitDatabase) return;
+              saveMapping(item.path, select.value, settings.strictMatch);
               remapFiles();
               invalidate();
             });
@@ -3923,8 +3952,8 @@ ${statement}`);
               select.replaceChildren(new Option(item.targets.map((target) => `${target.database}${databases.includes(target.database) ? "" : "\uFF08\u4E0D\u53EF\u8BBF\u95EE\uFF09"}`).join("\u3001"), ""));
               select.dataset.readonly = "true";
               select.title = "SQL \u4E2D\u660E\u786E\u6307\u5B9A\u4E86\u591A\u4E2A\u6570\u636E\u5E93";
-            } else if (settings.strictMatch) {
-              select.replaceChildren(new Option(item.autoCreate ? `${item.database}\uFF08\u5F85\u5EFA\u5E93\uFF09` : item.database || "\u672A\u5339\u914D", item.database));
+            } else if (settings.strictMatch && item.explicitDatabase) {
+              select.replaceChildren(new Option(item.explicitDatabase, item.database));
               select.dataset.readonly = "true";
             }
             row.append(select);
@@ -4250,8 +4279,8 @@ ${issue}`;
           }
         });
         el("database").addEventListener("change", () => {
-          if (file && !folderFiles && !batch.length && el("connection").value && !settings.strictMatch) {
-            saveMapping(`files/${file.name}`, el("database").value);
+          if (file && !folderFiles && !batch.length && el("connection").value) {
+            saveMapping(`files/${file.name}`, el("database").value, settings.strictMatch);
             restoreSingleMapping();
           }
           invalidate();
@@ -4332,7 +4361,7 @@ ${issue}`;
           status("\u6B63\u5728\u8BFB\u53D6\u6570\u636E\u5E93\u7ED3\u6784...");
           try {
             const query = (options) => window.dbxPlugin.queryData({ ...options, connectionId, timeoutMs: 6e4 });
-            const collectTargets = () => folderFiles ? groupFiles(folderFiles, databases) : batch.length ? batch : [{ database: el("database").value, desiredSql: file.text }];
+            const collectTargets = () => folderFiles ? groupFiles(folderFiles, databases) : batch.length ? batch : [{ database: file.database, desiredSql: file.text }];
             let targets = settings.strictMatch ? null : collectTargets();
             const available = await getDatabases(query);
             if (settings.strictMatch) lowerCaseTableNames = await readLowerCaseTableNames(query);
