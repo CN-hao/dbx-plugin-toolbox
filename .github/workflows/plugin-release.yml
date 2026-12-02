@@ -1,4 +1,4 @@
-name: Release DBX Toolbox
+name: Release DB Sidekit
 
 on:
   release:

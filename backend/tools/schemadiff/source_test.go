@@ -45,3 +45,53 @@ func TestLinkSourceByAbsolutePath(t *testing.T) {
 		}
 	}
 }
+
+func TestFileSourcesRejectSymlinks(t *testing.T) {
+	t.Setenv("DBX_PLUGIN_DATA_DIR", t.TempDir())
+	dir := t.TempDir()
+	selected := filepath.Join(dir, "selected.sql")
+	secret := filepath.Join(t.TempDir(), "secret.txt")
+	if err := os.WriteFile(secret, []byte("not SQL"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(secret, selected); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+	call := func(method string, params map[string]any) (any, error) {
+		params["connectionId"] = "conn"
+		data, err := json.Marshal(params)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return handleSource(method, data)
+	}
+	if _, err := call("source/pick-files", map[string]any{"paths": []string{selected}}); err == nil {
+		t.Fatal("accepted a selected symlink")
+	}
+	if err := os.Remove(selected); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(selected, []byte("CREATE TABLE t (id int);"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := call("source/pick-files", map[string]any{"paths": []string{selected}}); err != nil {
+		t.Fatal(err)
+	}
+	result, err := call("source/list", map[string]any{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := result.(map[string]any)["files"].([]map[string]any)[0]
+	if err := os.Remove(selected); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(secret, selected); err != nil {
+		t.Fatal(err)
+	}
+	_, err = call("source/read", map[string]any{
+		"path": entry["path"], "offset": 0, "size": entry["size"], "modified": entry["modified"],
+	})
+	if err == nil {
+		t.Fatal("read accepted a file replaced with a symlink")
+	}
+}

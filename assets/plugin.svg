@@ -1,7 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="DBX 插件工具箱">
-  <rect x="2" y="2" width="60" height="60" rx="12" fill="#153C4A"/>
-  <path d="M24 23v-5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5" stroke="#F4FAFC" stroke-width="4"/>
-  <rect x="13" y="24" width="38" height="27" rx="5" fill="#F4FAFC"/>
-  <path d="M13 35h38" stroke="#153C4A" stroke-width="3"/>
-  <rect x="28" y="31" width="8" height="10" rx="2" fill="#5BD5BC" stroke="#153C4A" stroke-width="2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="DB Sidekit">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#1F2446"/>
+  <path d="M13 19v22c0 3.9 6.3 7 14 7 4 0 7.6-.8 10.2-2.1M13 30c0 3.9 6.3 7 14 7 2.2 0 4.3-.3 6.2-.7M41 19v11" stroke="#B6ADFF" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="27" cy="19" rx="14" ry="7" stroke="#B6ADFF" stroke-width="3"/>
+  <path d="M45 34v15m-7.5-7.5h15" stroke="#60E5C4" stroke-width="3.5" stroke-linecap="round"/>
 </svg>

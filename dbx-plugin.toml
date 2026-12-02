@@ -3,7 +3,7 @@ schema_version = 1
 [backend]
 language = "go"
 directory = "backend"
-binary = "dbx-plugin-toolbox"
+binary = "db-sidekit"
 
 [package]
-include = ["LICENSE", "assets", "ui", "third_party"]
+include = ["LICENSE", "assets", "ui/index.html", "third_party"]

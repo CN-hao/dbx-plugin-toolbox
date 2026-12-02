@@ -82,20 +82,19 @@ func handleSource(method string, params json.RawMessage) (any, error) {
 				if !filepath.IsAbs(path) {
 					return nil, fmt.Errorf("请输入绝对路径: %s", path)
 				}
-				resolved := filepath.Clean(path)
+				if !strings.EqualFold(filepath.Ext(path), ".sql") {
+					return nil, fmt.Errorf("SQL 路径无效")
+				}
+				resolved, info, err := statSQLFile(filepath.Clean(path))
+				if err != nil {
+					return nil, err
+				}
 				name := resolved
 				if runtime.GOOS == "windows" {
 					name = strings.ToLower(name)
 				}
-				if !strings.EqualFold(filepath.Ext(resolved), ".sql") || names[name] {
+				if names[name] {
 					return nil, fmt.Errorf("文件类型无效或重复选择同一文件")
-				}
-				info, err := os.Stat(resolved)
-				if err != nil {
-					return nil, err
-				}
-				if !info.Mode().IsRegular() || info.Size() > maxSchemaBytes {
-					return nil, fmt.Errorf("文件无效或超过 3 MiB: %s", resolved)
 				}
 				total += info.Size()
 				if total > 48*1024*1024 {
@@ -194,19 +193,13 @@ func handleSource(method string, params json.RawMessage) (any, error) {
 		files := []map[string]any{}
 		var total int64
 		for _, path := range source.Files {
-			if !filepath.IsAbs(path) {
-				return nil, fmt.Errorf("本地文件配置无效")
-			}
-			info, err := os.Stat(path)
+			_, info, err := statSQLFile(path)
 			if os.IsNotExist(err) {
 				files = append(files, map[string]any{"path": filepath.ToSlash(path), "absolutePath": filepath.Clean(path), "missing": true})
 				continue
 			}
 			if err != nil {
 				return nil, err
-			}
-			if !info.Mode().IsRegular() || info.Size() > maxSchemaBytes {
-				return nil, fmt.Errorf("文件无效或超过 3 MiB: %s", path)
 			}
 			total += info.Size()
 			if total > 48*1024*1024 {
@@ -285,6 +278,10 @@ func handleSource(method string, params json.RawMessage) (any, error) {
 			return nil, fmt.Errorf("SQL 文件超出关联目录")
 		}
 	}
+	path, before, err := statSQLFile(path)
+	if err != nil {
+		return nil, err
+	}
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -294,7 +291,7 @@ func handleSource(method string, params json.RawMessage) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !info.Mode().IsRegular() || info.Size() > maxSchemaBytes || info.Size() != request.Size || fmt.Sprint(info.ModTime().UnixNano()) != request.Modified || request.Offset > info.Size() {
+	if !os.SameFile(before, info) || !info.Mode().IsRegular() || info.Size() > maxSchemaBytes || info.Size() != request.Size || fmt.Sprint(info.ModTime().UnixNano()) != request.Modified || request.Offset > info.Size() {
 		return nil, fmt.Errorf("SQL 文件已变化，请重新刷新")
 	}
 	buffer := make([]byte, workspaceChunk)
@@ -303,6 +300,37 @@ func handleSource(method string, params json.RawMessage) (any, error) {
 		return nil, err
 	}
 	return map[string]any{"data": base64.StdEncoding.EncodeToString(buffer[:n]), "eof": request.Offset+int64(n) == info.Size()}, nil
+}
+
+func statSQLFile(path string) (string, os.FileInfo, error) {
+	if !filepath.IsAbs(path) || !strings.EqualFold(filepath.Ext(path), ".sql") {
+		return "", nil, fmt.Errorf("SQL 路径无效")
+	}
+	original, err := os.Lstat(path)
+	if err != nil {
+		return "", nil, err
+	}
+	if original.Mode()&os.ModeSymlink != 0 {
+		return "", nil, fmt.Errorf("不支持读取符号链接: %s", path)
+	}
+	resolved, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return "", nil, err
+	}
+	if !strings.EqualFold(filepath.Ext(resolved), ".sql") {
+		return "", nil, fmt.Errorf("SQL 路径无效")
+	}
+	info, err := os.Lstat(resolved)
+	if err != nil {
+		return "", nil, err
+	}
+	if !os.SameFile(original, info) {
+		return "", nil, fmt.Errorf("SQL 文件路径已变化，请重新关联")
+	}
+	if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() || info.Size() > maxSchemaBytes {
+		return "", nil, fmt.Errorf("文件无效或超过 3 MiB: %s", resolved)
+	}
+	return resolved, info, nil
 }
 
 func saveSourceConfig(path string, source sourceConfig) error {
