@@ -502,9 +502,16 @@ function mountSchemaDiff() {
     el('database-template').disabled = busy || !ready || !currentWorkspaceId || !settings.strictMatch;
     el('refresh-databases').disabled = busy || !ready || !el('connection').value;
     el('refresh-detected').disabled = busy || !ready || !el('connection').value;
-    const validFiles = (folderFiles || []).filter(item => databasesLoaded && !mappingIssue(item));
-    el('select-valid-files').disabled = busy || !validFiles.some(item => !item.enabled) && !(folderFiles || []).some(item => item.enabled && mappingIssue(item));
-    el('deselect-files').disabled = busy || !(folderFiles || []).some(item => item.enabled);
+    const toggleFiles = el('toggle-files');
+    const canSelect = databasesLoaded && folderFiles?.some(item => !item.enabled && !mappingIssue(item));
+    const hasSelection = folderFiles?.some(item => item.enabled);
+    const clearSelection = !canSelect && hasSelection;
+    toggleFiles.disabled = busy || (!canSelect && !hasSelection);
+    toggleFiles.dataset.action = clearSelection ? 'clear' : 'select';
+    toggleFiles.title = clearSelection ? '全不选' : '全选无异常 SQL';
+    toggleFiles.setAttribute('aria-label', toggleFiles.title);
+    toggleFiles.firstElementChild.hidden = !!clearSelection;
+    toggleFiles.lastElementChild.hidden = !clearSelection;
     el('file-mappings').querySelectorAll('input, select').forEach(control => { control.disabled = busy || (control.tagName === 'SELECT' && (control.options.length <= 1 || control.dataset.readonly === 'true')); });
     el('file-mappings').querySelectorAll('button').forEach(control => { control.disabled = busy; });
     document.querySelectorAll('select.choice-native').forEach(select => syncChoice(select, select.id === 'source-branch'));
@@ -1049,17 +1056,13 @@ function mountSchemaDiff() {
   });
   el('refresh-databases').addEventListener('click', async () => { const previous = el('database').value; invalidate(); await loadDatabases(previous); });
   el('refresh-detected').addEventListener('click', async () => { invalidate(); await loadDatabases(); });
-  el('select-valid-files').addEventListener('click', () => {
-    if (busy || !databasesLoaded || !folderFiles) return;
-    remapFiles();
-    for (const item of folderFiles) { item.enabled = !mappingIssue(item); item.autoExcluded = false; }
+  el('toggle-files').addEventListener('click', event => {
+    if (event.currentTarget.disabled || !folderFiles) return;
+    const select = event.currentTarget.dataset.action === 'select';
+    if (select) remapFiles();
+    for (const item of folderFiles) { item.enabled = select && !mappingIssue(item); item.autoExcluded = false; }
     invalidate(); renderMappings();
-    status(`已选择 ${folderFiles.filter(item => item.enabled).length} 个无异常 SQL`);
-  });
-  el('deselect-files').addEventListener('click', () => {
-    if (busy || !folderFiles) return;
-    for (const item of folderFiles) { item.enabled = false; item.autoExcluded = false; }
-    invalidate(); renderMappings(); status('已取消全选');
+    status(select ? `已选择 ${folderFiles.filter(item => item.enabled).length} 个无异常 SQL` : '已取消全选');
   });
   el('refresh').addEventListener('click', async () => { setBusy(true); try { if (!window.dbxPlugin) throw new Error('请在 DBX 插件工作台中打开'); await withTimeout(window.dbxPlugin.ready, 'DBX 插件初始化超时，请关闭工作台后重试'); ready = true; await loadConnections(); } catch (error) { status(error.message || String(error), true); } finally { setBusy(false); } });
   let lastConnectionRefresh = 0;

@@ -28,7 +28,7 @@
           <p id="workspace-empty" class="workspace-empty">尚未添加 SQL 文件</p>
         </div>
         <div id="folder-source" class="field" hidden>
-          <div class="field-label"><span>数据库映射</span><div class="connection-tools"><button id="select-valid-files" class="icon-button" type="button" title="全选无异常 SQL" aria-label="全选无异常 SQL" disabled>{{icon:list-checks}}</button><button id="deselect-files" class="icon-button" type="button" title="取消全选" aria-label="取消全选" disabled>{{icon:square}}</button><button id="refresh-detected" class="icon-button" type="button" title="刷新数据库" aria-label="刷新数据库">{{icon:refresh-cw}}</button></div></div>
+          <div class="field-label"><span>数据库映射</span><div class="connection-tools"><button id="toggle-files" class="icon-button" type="button" title="全选无异常 SQL" aria-label="全选无异常 SQL" disabled><span aria-hidden="true">{{icon:list-checks}}</span><span aria-hidden="true" hidden>{{icon:list-x}}</span></button><button id="refresh-detected" class="icon-button" type="button" title="刷新数据库" aria-label="刷新数据库">{{icon:refresh-cw}}</button></div></div>
           <p id="batch-hint" class="detected-list"></p>
           <div id="file-mappings" class="file-mappings"></div>
         </div>

@@ -3,7 +3,7 @@
   "manifest_version": 1,
   "id": "io.github.cn-hao.db-sidekit",
   "name": "DB Sidekit",
-  "version": "0.9.22",
+  "version": "0.9.23",
   "publisher": "cn-hao",
   "description": "数据库工具应用集合，提供本地 SQL 与数据库结构对比、变更脚本生成。",
   "icon": "assets/plugin.svg",

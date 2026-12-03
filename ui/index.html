@@ -1455,7 +1455,7 @@ pre code { font: inherit; }
           <p id="workspace-empty" class="workspace-empty">尚未添加 SQL 文件</p>
         </div>
         <div id="folder-source" class="field" hidden>
-          <div class="field-label"><span>数据库映射</span><div class="connection-tools"><button id="select-valid-files" class="icon-button" type="button" title="全选无异常 SQL" aria-label="全选无异常 SQL" disabled><svg
+          <div class="field-label"><span>数据库映射</span><div class="connection-tools"><button id="toggle-files" class="icon-button" type="button" title="全选无异常 SQL" aria-label="全选无异常 SQL" disabled><span aria-hidden="true"><svg
   class="lucide lucide-list-checks"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -1472,8 +1472,8 @@ pre code { font: inherit; }
   <path d="M13 19h8" />
   <path d="m3 17 2 2 4-4" />
   <path d="m3 7 2 2 4-4" />
-</svg></button><button id="deselect-files" class="icon-button" type="button" title="取消全选" aria-label="取消全选" disabled><svg
-  class="lucide lucide-square"
+</svg></span><span aria-hidden="true" hidden><svg
+  class="lucide lucide-list-x"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
   height="24"
@@ -1484,8 +1484,12 @@ pre code { font: inherit; }
   stroke-linecap="round"
   stroke-linejoin="round"
 >
-  <rect width="18" height="18" x="3" y="3" rx="2" />
-</svg></button><button id="refresh-detected" class="icon-button" type="button" title="刷新数据库" aria-label="刷新数据库"><svg
+  <path d="M16 5H3" />
+  <path d="M11 12H3" />
+  <path d="M16 19H3" />
+  <path d="m15.5 9.5 5 5" />
+  <path d="m20.5 9.5-5 5" />
+</svg></span></button><button id="refresh-detected" class="icon-button" type="button" title="刷新数据库" aria-label="刷新数据库"><svg
   class="lucide lucide-refresh-cw"
   xmlns="http://www.w3.org/2000/svg"
   width="24"
@@ -4628,9 +4632,16 @@ ${statement}`);
           el("database-template").disabled = busy || !ready || !currentWorkspaceId || !settings.strictMatch;
           el("refresh-databases").disabled = busy || !ready || !el("connection").value;
           el("refresh-detected").disabled = busy || !ready || !el("connection").value;
-          const validFiles = (folderFiles || []).filter((item) => databasesLoaded && !mappingIssue(item));
-          el("select-valid-files").disabled = busy || !validFiles.some((item) => !item.enabled) && !(folderFiles || []).some((item) => item.enabled && mappingIssue(item));
-          el("deselect-files").disabled = busy || !(folderFiles || []).some((item) => item.enabled);
+          const toggleFiles = el("toggle-files");
+          const canSelect = databasesLoaded && folderFiles?.some((item) => !item.enabled && !mappingIssue(item));
+          const hasSelection = folderFiles?.some((item) => item.enabled);
+          const clearSelection = !canSelect && hasSelection;
+          toggleFiles.disabled = busy || !canSelect && !hasSelection;
+          toggleFiles.dataset.action = clearSelection ? "clear" : "select";
+          toggleFiles.title = clearSelection ? "\u5168\u4E0D\u9009" : "\u5168\u9009\u65E0\u5F02\u5E38 SQL";
+          toggleFiles.setAttribute("aria-label", toggleFiles.title);
+          toggleFiles.firstElementChild.hidden = !!clearSelection;
+          toggleFiles.lastElementChild.hidden = !clearSelection;
           el("file-mappings").querySelectorAll("input, select").forEach((control) => {
             control.disabled = busy || control.tagName === "SELECT" && (control.options.length <= 1 || control.dataset.readonly === "true");
           });
@@ -5370,26 +5381,17 @@ ${issue}`;
           invalidate();
           await loadDatabases();
         });
-        el("select-valid-files").addEventListener("click", () => {
-          if (busy || !databasesLoaded || !folderFiles) return;
-          remapFiles();
+        el("toggle-files").addEventListener("click", (event) => {
+          if (event.currentTarget.disabled || !folderFiles) return;
+          const select = event.currentTarget.dataset.action === "select";
+          if (select) remapFiles();
           for (const item of folderFiles) {
-            item.enabled = !mappingIssue(item);
+            item.enabled = select && !mappingIssue(item);
             item.autoExcluded = false;
           }
           invalidate();
           renderMappings();
-          status(`\u5DF2\u9009\u62E9 ${folderFiles.filter((item) => item.enabled).length} \u4E2A\u65E0\u5F02\u5E38 SQL`);
-        });
-        el("deselect-files").addEventListener("click", () => {
-          if (busy || !folderFiles) return;
-          for (const item of folderFiles) {
-            item.enabled = false;
-            item.autoExcluded = false;
-          }
-          invalidate();
-          renderMappings();
-          status("\u5DF2\u53D6\u6D88\u5168\u9009");
+          status(select ? `\u5DF2\u9009\u62E9 ${folderFiles.filter((item) => item.enabled).length} \u4E2A\u65E0\u5F02\u5E38 SQL` : "\u5DF2\u53D6\u6D88\u5168\u9009");
         });
         el("refresh").addEventListener("click", async () => {
           setBusy(true);

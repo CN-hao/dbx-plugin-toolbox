@@ -53,6 +53,15 @@ test('库名模板允许改选，刷新保留改选，修改模板重新预选',
     assert.equal(templateInput.closest('[hidden]'), null);
     el('link-folder').click();
     await waitFor(() => selectedLabel()?.includes('users（待建库）') && !el('refresh-source').disabled);
+    const toggleFiles = el('toggle-files');
+    const fileCheckbox = () => el('file-mappings').querySelector('input[type="checkbox"]');
+    assert.equal(toggleFiles.title, '全不选');
+    toggleFiles.click();
+    assert.equal(fileCheckbox().checked, false);
+    assert.equal(toggleFiles.title, '全选无异常 SQL');
+    toggleFiles.click();
+    assert.equal(fileCheckbox().checked, true);
+    assert.equal(toggleFiles.title, '全不选');
     selection().value = 'other';
     selection().dispatchEvent(new window.Event('change'));
     assert.equal(selectedLabel(), 'other');
