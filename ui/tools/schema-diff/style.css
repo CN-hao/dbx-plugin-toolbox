@@ -6,7 +6,7 @@
   font-display: swap;
 }
 :root, .connection-dialog {
-  font-family: var(--font-sans, "Noto Sans SC Variable", system-ui, sans-serif);
+  font-family: var(--font-sans, "Noto Sans SC Variable"), "Noto Sans SC Variable", system-ui, sans-serif;
 }
 :root {
   color-scheme: light dark;
@@ -155,11 +155,11 @@ pre code { font: inherit; }
 .dialog-icon { color: var(--color-primary, #2879ca); }
 .connection-dialog p { margin: 12px 0 20px; color: var(--color-muted-foreground, #697481); line-height: 1.6; font-size: 13px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.settings-dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border-radius: 12px; }
+.settings-dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border-radius: 12px; font-weight: 400; }
 .settings-heading, .settings-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; }
 .settings-heading { border-bottom: 1px solid var(--color-border, #dce1e5); }
 .settings-actions { border-top: 1px solid var(--color-border, #dce1e5); }
-.settings-heading h2 { font-size: 18px; font-weight: 400; line-height: 1.4; }
+.settings-heading h2 { font-size: 18px; font-weight: inherit; line-height: 1.4; }
 .settings-heading > div { min-width: 0; overflow-wrap: anywhere; }
 .settings-heading .icon-button { flex: none; }
 .settings-body { padding: 0 24px; }
@@ -167,9 +167,8 @@ pre code { font: inherit; }
 .settings-group + .settings-group { border-top: 1px solid var(--color-border, #dce1e5); }
 .settings-dialog .field-hint { display: block; margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
 .settings-actions .field-hint { margin: 0; }
-.settings-actions .btn { min-height: 34px; padding: 0 16px; font-size: 13px; font-weight: 400; }
+.settings-actions .btn { min-height: 34px; padding: 0 16px; font-size: 13px; font-weight: inherit; }
 .setting-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; font-size: 14px; cursor: pointer; }
-.setting-toggle strong { font-weight: 400; }
 .setting-toggle input { appearance: none; flex: none; width: 34px; height: 20px; margin: 0; padding: 3px; border-radius: 999px; background: var(--color-muted-foreground, #697481); cursor: pointer; }
 .setting-toggle input::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--color-primary-foreground, #fff); }
 .setting-toggle input:checked { background: var(--color-primary, #2879ca); }
