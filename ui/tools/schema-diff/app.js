@@ -980,7 +980,6 @@ function mountSchemaDiff() {
     el('settings-dialog').showModal();
   });
   el('close-settings').addEventListener('click', () => el('settings-dialog').close());
-  el('done-settings').addEventListener('click', () => el('settings-dialog').close());
   el('dialog-retry').addEventListener('click', async () => { el('connection-dialog').close(); await loadDatabases(); });
   el('connection').addEventListener('change', activateWorkspace);
   el('strict-match').addEventListener('change', changeSettings);

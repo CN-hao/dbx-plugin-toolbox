@@ -155,23 +155,32 @@ pre code { font: inherit; }
 .dialog-icon { color: var(--color-primary, #2879ca); }
 .connection-dialog p { margin: 12px 0 20px; color: var(--color-muted-foreground, #697481); line-height: 1.6; font-size: 13px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.settings-dialog { width: min(400px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border-radius: 12px; font-weight: 400; }
-.settings-heading, .settings-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; }
-.settings-heading { border-bottom: 1px solid var(--color-border, #dce1e5); }
-.settings-actions { justify-content: flex-end; border-top: 1px solid var(--color-border, #dce1e5); }
-.settings-heading h2 { font-size: 18px; font-weight: inherit; line-height: 1.4; }
+.settings-dialog {
+  width: min(360px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 14px;
+  border-radius: 12px;
+  font-weight: 400;
+}
+.settings-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; padding-left: 3px; }
+.settings-heading h2 { font-size: 16px; font-weight: inherit; line-height: 1.4; }
 .settings-heading .icon-button { flex: none; }
-.settings-body { padding: 0 16px; }
-.settings-group { padding: 4px 0; }
+.settings-body {
+  border: 1px solid var(--color-border, #dce1e5);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--color-muted, #eef1f4) 45%, var(--color-background, #fff));
+}
 .settings-group + .settings-group { border-top: 1px solid var(--color-border, #dce1e5); }
-.settings-actions .btn { min-height: 34px; padding: 0 16px; font-size: 13px; font-weight: inherit; }
-.setting-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; font-size: 14px; cursor: pointer; }
-.setting-toggle input { appearance: none; flex: none; width: 34px; height: 20px; margin: 0; padding: 3px; border-radius: 999px; background: var(--color-muted-foreground, #697481); cursor: pointer; }
-.setting-toggle input::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--color-primary-foreground, #fff); }
-.setting-toggle input:checked { background: var(--color-primary, #2879ca); }
-.setting-toggle input:checked::before { transform: translateX(14px); }
+.settings-group:first-child .setting-toggle { border-radius: 8px 8px 0 0; }
+.settings-group:last-child .setting-toggle { border-radius: 0 0 8px 8px; }
+.setting-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.setting-toggle:hover { background: var(--color-muted, #eef1f4); }
+.setting-toggle input { appearance: none; flex: none; width: 34px; height: 20px; margin: 0; padding: 2px; border: 1px solid var(--color-muted-foreground, #697481); border-radius: 999px; background: var(--color-background, #fff); cursor: pointer; }
+.setting-toggle input::before { content: ''; display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--color-muted-foreground, #697481); }
+.setting-toggle input:checked { border-color: transparent; background: var(--color-primary, #2879ca); }
+.setting-toggle input:checked::before { transform: translateX(14px); background: var(--color-primary-foreground, #fff); }
 .setting-toggle input:disabled { opacity: .45; cursor: not-allowed; }
-.settings-template { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin: 2px 0 6px; font-size: 13px; }
+.settings-template { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; padding: 0 12px 10px; font-size: 12px; }
 .settings-template .text-input { min-width: 0; }
 .settings-template .field-hint { grid-column: 1 / -1; margin: 0; }
 .settings-template .field-hint:empty { display: none; }
@@ -674,7 +683,6 @@ pre code { font: inherit; }
         </label>
       </div>
     </div>
-    <footer class="settings-actions"><button id="done-settings" class="btn btn-primary" type="button">完成</button></footer>
   </dialog>
   <template id="remove-icon"><svg
   class="lucide lucide-trash-2"
@@ -4254,7 +4262,6 @@ ${issue}`;
           el("settings-dialog").showModal();
         });
         el("close-settings").addEventListener("click", () => el("settings-dialog").close());
-        el("done-settings").addEventListener("click", () => el("settings-dialog").close());
         el("dialog-retry").addEventListener("click", async () => {
           el("connection-dialog").close();
           await loadDatabases();
