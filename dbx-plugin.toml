@@ -6,4 +6,4 @@ directory = "backend"
 binary = "db-sidekit"
 
 [package]
-include = ["LICENSE", "assets", "ui/index.html", "ui/fonts", "third_party"]
+include = ["LICENSE", "assets", "ui/index.html", "third_party"]
