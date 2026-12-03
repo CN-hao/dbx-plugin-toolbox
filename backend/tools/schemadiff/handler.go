@@ -18,7 +18,6 @@ var tableCharset = regexp.MustCompile(`(?im)^(\s*\)\s*ENGINE\s*=\s*\w+\s+)CHARAC
 
 // sqldef quotes MySQL identifiers and emits one action per ALTER TABLE with BulkAlter off.
 var dropColumnDDL = regexp.MustCompile("^ALTER TABLE `(?:[^`]|``)+` DROP COLUMN `(?:[^`]|``)+`$")
-var dropTableDDL = regexp.MustCompile("^DROP TABLE `(?:[^`]|``)+`$")
 
 type diffRequest struct {
 	Database            string `json:"database"`
@@ -99,7 +98,7 @@ func compareSchema(request diffRequest) (diffResponse, error) {
 	if tables == 0 {
 		return diffResponse{}, fmt.Errorf("目标 SQL 中没有可识别的建表语句")
 	}
-	config := database.GeneratorConfig{LegacyIgnoreQuotes: true, MysqlLowerCaseTableNames: request.LowerCaseTableNames}
+	config := database.GeneratorConfig{LegacyIgnoreQuotes: true, MysqlLowerCaseTableNames: request.LowerCaseTableNames, EnableDrop: request.EnableDrops}
 	ddls, err := schema.GenerateIdempotentDDLs(schema.GeneratorModeMysql, sqlParser, desired, request.CurrentSQL, config, request.Database)
 	if err != nil {
 		return diffResponse{}, fmt.Errorf("生成差异失败: %w", err)
@@ -113,10 +112,10 @@ func compareSchema(request diffRequest) (diffResponse, error) {
 	output.WriteString(strings.ReplaceAll(request.Database, "`", "``"))
 	output.WriteString("`;\n\n")
 	for _, ddl := range ddls {
-		if request.EnableDrops || request.EnableDropColumn {
+		if request.EnableDropColumn && !request.EnableDrops {
 			if code, ok := strings.CutPrefix(ddl, "-- Skipped: "); ok {
 				code = strings.ReplaceAll(code, "\n-- ", "\n")
-				if dropColumnDDL.MatchString(code) || (request.EnableDrops && dropTableDDL.MatchString(code)) {
+				if dropColumnDDL.MatchString(code) {
 					ddl = code
 				}
 			}
