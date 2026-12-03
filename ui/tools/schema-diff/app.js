@@ -667,6 +667,7 @@ function mountSchemaDiff() {
   }
   function renderSettings() {
     el('strict-match').checked = settings.strictMatch;
+    el('settings-template').hidden = !settings.strictMatch;
     el('enable-drops').checked = settings.enableDrops;
     const templateInput = el('database-template'), templateStatus = el('database-template-status');
     templateInput.value = settings.template;
