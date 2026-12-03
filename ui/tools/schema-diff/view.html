@@ -81,6 +81,8 @@
       <p id="database-template-preview" class="field-hint"></p>
       <p id="database-template-error" class="mapping-error" role="status" hidden></p>
     </div>
+    <label class="setting-toggle" for="enable-drop-column"><span>生成可执行的删除字段 SQL</span><input id="enable-drop-column" type="checkbox" role="switch" aria-describedby="drop-column-hint" disabled></label>
+    <p id="drop-column-hint" class="field-hint">关闭时删除字段语句保留为注释。开启后，执行生成的 SQL 会删除字段及其中的数据。</p>
     <div class="dialog-actions settings-actions"><button id="done-settings" class="btn btn-secondary" type="button">完成</button></div>
   </dialog>
   <template id="remove-icon">{{icon:trash-2}}</template>

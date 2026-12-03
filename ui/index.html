@@ -643,6 +643,8 @@ pre { position: absolute; inset: 0; margin: 0; padding: 17px 20px; overflow: aut
       <p id="database-template-preview" class="field-hint"></p>
       <p id="database-template-error" class="mapping-error" role="status" hidden></p>
     </div>
+    <label class="setting-toggle" for="enable-drop-column"><span>生成可执行的删除字段 SQL</span><input id="enable-drop-column" type="checkbox" role="switch" aria-describedby="drop-column-hint" disabled></label>
+    <p id="drop-column-hint" class="field-hint">关闭时删除字段语句保留为注释。开启后，执行生成的 SQL 会删除字段及其中的数据。</p>
     <div class="dialog-actions settings-actions"><button id="done-settings" class="btn btn-secondary" type="button">完成</button></div>
   </dialog>
   <template id="remove-icon"><svg
@@ -3165,7 +3167,7 @@ ${statement}`);
         let folderFiles = null, batch = [], copyTimer, savedMappings = {}, storageAvailable = false, storageQueue = Promise.resolve();
         const workspaces = /* @__PURE__ */ new Map();
         let currentWorkspaceId = "";
-        let workspaceSettings = {}, settings = { strictMatch: false, template: "{fileName}" }, databasesLoaded = false, lowerCaseTableNames = null;
+        let workspaceSettings = {}, settings = { strictMatch: false, template: "{fileName}", enableDropColumn: false }, databasesLoaded = false, lowerCaseTableNames = null;
         let knownConnectionIds = null, workspaceSaveQueue = Promise.resolve(), restoringWorkspace = true, workspaceSaveScheduled = false;
         const saveRevisions = /* @__PURE__ */ new Map();
         const failedWorkspaceLoads = /* @__PURE__ */ new Set();
@@ -3579,6 +3581,7 @@ ${statement}`);
           el("source-branch").disabled = busy || !linkedSource;
           el("database").disabled = busy || !databases.length;
           el("strict-match").disabled = busy || !ready || !currentWorkspaceId;
+          el("enable-drop-column").disabled = el("strict-match").disabled;
           el("open-settings").disabled = busy || !ready || !currentWorkspaceId;
           el("database-template").disabled = busy || !ready || !currentWorkspaceId || !settings.strictMatch;
           el("refresh-databases").disabled = busy || !ready || !el("connection").value;
@@ -3663,7 +3666,7 @@ ${statement}`);
             el("workspace-save-state").textContent = "\u6062\u590D\u5931\u8D25";
           }
           const stored = workspaceSettings[currentWorkspaceId];
-          settings = { strictMatch: (stored?.strictMatch ?? stored?.autoCreate) === true, template: typeof stored?.template === "string" ? stored.template : "{fileName}" };
+          settings = { strictMatch: (stored?.strictMatch ?? stored?.autoCreate) === true, template: typeof stored?.template === "string" ? stored.template : "{fileName}", enableDropColumn: stored?.enableDropColumn === true };
           databasesLoaded = false;
           lowerCaseTableNames = null;
           clearSources();
@@ -3689,7 +3692,7 @@ ${statement}`);
           }
           renderSettings();
           setDatabases([]);
-          if (saved?.result && (!settings.strictMatch || saved.settings?.strictMatch === true)) {
+          if (saved?.result && (!settings.strictMatch || saved.settings?.strictMatch === true) && settings.enableDropColumn === (saved.settings?.enableDropColumn === true)) {
             result = saved.result;
             renderSQL(saved.output);
             el("summary").textContent = saved.summary;
@@ -3809,6 +3812,7 @@ ${statement}`);
           const connection = el("connection");
           el("settings-connection").textContent = connection.options[connection.selectedIndex]?.textContent || "";
           el("strict-match").checked = settings.strictMatch;
+          el("enable-drop-column").checked = settings.enableDropColumn;
           el("database-template").value = settings.template;
           el("strict-match-options").hidden = !settings.strictMatch;
           const path = file?.name || folderFiles?.[0]?.path || "example.sql";
@@ -3852,7 +3856,7 @@ ${statement}`);
         function changeSettings() {
           if (!currentWorkspaceId) return;
           const previousTemplate = settings.template.trim();
-          settings = { strictMatch: el("strict-match").checked, template: el("database-template").value };
+          settings = { strictMatch: el("strict-match").checked, template: el("database-template").value, enableDropColumn: el("enable-drop-column").checked };
           if (settings.template.trim() !== previousTemplate) {
             const prefix = JSON.stringify([currentWorkspaceId]).slice(0, -1) + ",";
             const overrides = Object.keys(savedMappings).filter((key) => key.startsWith(prefix) && key.endsWith(',"template-override"]'));
@@ -4219,6 +4223,7 @@ ${issue}`;
         });
         el("connection").addEventListener("change", activateWorkspace);
         el("strict-match").addEventListener("change", changeSettings);
+        el("enable-drop-column").addEventListener("change", changeSettings);
         el("database-template").addEventListener("input", changeSettings);
         el("remove-file").addEventListener("click", () => {
           const name = file?.name;
@@ -4410,7 +4415,7 @@ ${issue}`;
               const current = createDatabase ? { currentSql: "", tableCount: 0, lowerCaseTableNames } : await readCurrentSchema(query, database, (index, count) => status(`\u6B63\u5728\u8BFB\u53D6 ${database}\uFF08${position + 1}/${targets.length}\uFF09\uFF1A${index}/${count} \u5F20\u8868`));
               if (encoder.encode(current.currentSql).length + encoder.encode(desiredSql).length > MAX_BYTES) throw new Error(`${database} \u7684\u7ED3\u6784 SQL \u603B\u5927\u5C0F\u8D85\u8FC7 3 MiB`);
               status(`\u6B63\u5728\u5BF9\u6BD4 ${database}\uFF08${position + 1}/${targets.length}\uFF09`);
-              const request = { database, desiredSql, currentSql: current.currentSql, lowerCaseTableNames: current.lowerCaseTableNames };
+              const request = { database, desiredSql, currentSql: current.currentSql, lowerCaseTableNames: current.lowerCaseTableNames, enableDropColumn: settings.enableDropColumn };
               if (encoder.encode(JSON.stringify(request)).length > 1900 * 1024) throw new Error(`${database} \u7684\u7ED3\u6784\u6570\u636E\u8D85\u8FC7 DBX \u6D88\u606F\u5927\u5C0F\u9650\u5236`);
               let difference;
               try {

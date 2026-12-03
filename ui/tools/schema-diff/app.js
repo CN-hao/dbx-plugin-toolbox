@@ -216,7 +216,7 @@ function mountSchemaDiff() {
   let folderFiles = null, batch = [], copyTimer, savedMappings = {}, storageAvailable = false, storageQueue = Promise.resolve();
   const workspaces = new Map();
   let currentWorkspaceId = '';
-  let workspaceSettings = {}, settings = { strictMatch: false, template: '{fileName}' }, databasesLoaded = false, lowerCaseTableNames = null;
+  let workspaceSettings = {}, settings = { strictMatch: false, template: '{fileName}', enableDropColumn: false }, databasesLoaded = false, lowerCaseTableNames = null;
   let knownConnectionIds = null, workspaceSaveQueue = Promise.resolve(), restoringWorkspace = true, workspaceSaveScheduled = false;
   const saveRevisions = new Map();
   const failedWorkspaceLoads = new Set();
@@ -497,6 +497,7 @@ function mountSchemaDiff() {
     el('source-branch').disabled = busy || !linkedSource;
     el('database').disabled = busy || !databases.length;
     el('strict-match').disabled = busy || !ready || !currentWorkspaceId;
+    el('enable-drop-column').disabled = el('strict-match').disabled;
     el('open-settings').disabled = busy || !ready || !currentWorkspaceId;
     el('database-template').disabled = busy || !ready || !currentWorkspaceId || !settings.strictMatch;
     el('refresh-databases').disabled = busy || !ready || !el('connection').value;
@@ -558,7 +559,7 @@ function mountSchemaDiff() {
       el('workspace-save-state').textContent = '恢复失败';
     }
     const stored = workspaceSettings[currentWorkspaceId];
-    settings = { strictMatch: (stored?.strictMatch ?? stored?.autoCreate) === true, template: typeof stored?.template === 'string' ? stored.template : '{fileName}' };
+    settings = { strictMatch: (stored?.strictMatch ?? stored?.autoCreate) === true, template: typeof stored?.template === 'string' ? stored.template : '{fileName}', enableDropColumn: stored?.enableDropColumn === true };
     databasesLoaded = false; lowerCaseTableNames = null;
     clearSources();
     if (saved) {
@@ -576,7 +577,7 @@ function mountSchemaDiff() {
       el('folder-source').hidden = !folderFiles;
     }
     renderSettings(); setDatabases([]);
-    if (saved?.result && (!settings.strictMatch || saved.settings?.strictMatch === true)) {
+    if (saved?.result && (!settings.strictMatch || saved.settings?.strictMatch === true) && settings.enableDropColumn === (saved.settings?.enableDropColumn === true)) {
       result = saved.result; renderSQL(saved.output);
       el('summary').textContent = saved.summary; el('editor-state').textContent = '上次结果';
     }
@@ -666,6 +667,7 @@ function mountSchemaDiff() {
     const connection = el('connection');
     el('settings-connection').textContent = connection.options[connection.selectedIndex]?.textContent || '';
     el('strict-match').checked = settings.strictMatch;
+    el('enable-drop-column').checked = settings.enableDropColumn;
     el('database-template').value = settings.template;
     el('strict-match-options').hidden = !settings.strictMatch;
     const path = file?.name || folderFiles?.[0]?.path || 'example.sql';
@@ -706,7 +708,7 @@ function mountSchemaDiff() {
   function changeSettings() {
     if (!currentWorkspaceId) return;
     const previousTemplate = settings.template.trim();
-    settings = { strictMatch: el('strict-match').checked, template: el('database-template').value };
+    settings = { strictMatch: el('strict-match').checked, template: el('database-template').value, enableDropColumn: el('enable-drop-column').checked };
     if (settings.template.trim() !== previousTemplate) {
       const prefix = JSON.stringify([currentWorkspaceId]).slice(0, -1) + ',';
       const overrides = Object.keys(savedMappings).filter(key => key.startsWith(prefix) && key.endsWith(',"template-override"]'));
@@ -973,6 +975,7 @@ function mountSchemaDiff() {
   el('dialog-retry').addEventListener('click', async () => { el('connection-dialog').close(); await loadDatabases(); });
   el('connection').addEventListener('change', activateWorkspace);
   el('strict-match').addEventListener('change', changeSettings);
+  el('enable-drop-column').addEventListener('change', changeSettings);
   el('database-template').addEventListener('input', changeSettings);
   el('remove-file').addEventListener('click', () => { const name = file?.name; clearSources(); status(`已移除 ${name || 'SQL 文件'}`); });
   const sourcePathDialog = el('source-path-dialog'), sourcePaths = el('source-paths'), sourcePathError = el('source-path-error');
@@ -1094,7 +1097,7 @@ function mountSchemaDiff() {
         const current = createDatabase ? { currentSql: '', tableCount: 0, lowerCaseTableNames } : await readCurrentSchema(query, database, (index, count) => status(`正在读取 ${database}（${position + 1}/${targets.length}）：${index}/${count} 张表`));
         if (encoder.encode(current.currentSql).length + encoder.encode(desiredSql).length > MAX_BYTES) throw new Error(`${database} 的结构 SQL 总大小超过 3 MiB`);
         status(`正在对比 ${database}（${position + 1}/${targets.length}）`);
-        const request = { database, desiredSql, currentSql: current.currentSql, lowerCaseTableNames: current.lowerCaseTableNames };
+        const request = { database, desiredSql, currentSql: current.currentSql, lowerCaseTableNames: current.lowerCaseTableNames, enableDropColumn: settings.enableDropColumn };
         if (encoder.encode(JSON.stringify(request)).length > 1900 * 1024) throw new Error(`${database} 的结构数据超过 DBX 消息大小限制`);
         let difference;
         try { difference = await window.dbxPlugin.invoke('schema/diff', request, { timeoutMs: 60000 }); }
