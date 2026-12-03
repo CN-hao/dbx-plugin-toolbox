@@ -5,9 +5,11 @@
   font-weight: 400;
   font-display: swap;
 }
+:root, .connection-dialog {
+  font-family: var(--font-sans, "Noto Sans SC Variable", system-ui, sans-serif);
+}
 :root {
   color-scheme: light dark;
-  font-family: var(--font-sans, "Noto Sans SC Variable", system-ui, sans-serif);
   font-size: var(--font-size, 13px);
   color: var(--color-foreground, #20242b);
   background: var(--color-background, #fff);
