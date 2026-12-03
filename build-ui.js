@@ -7,7 +7,7 @@ const read = filename => fs.readFileSync(path.join(__dirname, filename), 'utf8')
 const escape = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 if (new Set(tools.map(tool => tool.id)).size !== tools.length) throw new Error('工具 ID 重复');
 for (const tool of tools) if (!/^[a-z][a-z0-9-]*$/.test(tool.id) || !/^[a-z][a-z0-9-]*$/.test(tool.directory)) throw new Error('工具目录或 ID 无效');
-const css = [...tools.map(tool => read(`ui/tools/${tool.directory}/style.css`)), read('ui/style.css')].join('\n');
+const css = [read('ui/fonts/noto-sans-sc.css'), ...tools.map(tool => read(`ui/tools/${tool.directory}/style.css`)), read('ui/style.css')].join('\n');
 const bundled = require('esbuild').buildSync({ entryPoints: [path.join(dir, 'app.js')], bundle: true, write: false, format: 'iife', platform: 'browser', minify: false }).outputFiles[0].text;
 if (/<\/style/i.test(css) || /<\/script/i.test(bundled)) throw new Error('UI 资源包含不安全的结束标签');
 const html = read('ui/index.template.html')
