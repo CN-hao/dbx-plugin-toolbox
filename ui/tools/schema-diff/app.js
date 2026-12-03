@@ -670,18 +670,22 @@ function mountSchemaDiff() {
     el('settings-connection').textContent = connection.options[connection.selectedIndex]?.textContent || '';
     el('strict-match').checked = settings.strictMatch;
     el('enable-drops').checked = settings.enableDrops;
-    el('database-template').value = settings.template;
-    el('strict-match-options').hidden = !settings.strictMatch;
-    const path = file?.name || folderFiles?.[0]?.path || 'example.sql';
-    try {
-      const name = databaseFromTemplate(settings.template, path);
-      el('database-template-preview').textContent = `${path.split('/').pop()} → ${name}`;
-      el('database-template-error').hidden = true;
-    } catch (error) {
-      el('database-template-preview').textContent = '';
-      el('database-template-error').textContent = error.message;
-      el('database-template-error').hidden = !settings.strictMatch;
+    const templateInput = el('database-template'), templateStatus = el('database-template-status');
+    templateInput.value = settings.template;
+    let message = '开启后可编辑。{fileName} 代表 SQL 文件名。', invalid = false;
+    if (settings.strictMatch) {
+      const path = file?.name || folderFiles?.[0]?.path || 'example.sql';
+      try {
+        const name = databaseFromTemplate(settings.template, path);
+        message = `${path.split('/').pop()} → ${name}`;
+      } catch (error) {
+        message = error.message;
+        invalid = true;
+      }
     }
+    templateInput.setAttribute('aria-invalid', String(invalid));
+    templateStatus.textContent = message;
+    templateStatus.title = message;
   }
   function resolveMapping(path, explicitDatabase) {
     const mapping = { database: '', autoCreate: false, mappingError: '', savedMissing: '', templateMapping: null };

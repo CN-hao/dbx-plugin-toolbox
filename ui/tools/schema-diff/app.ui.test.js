@@ -44,8 +44,13 @@ test('库名模板允许改选，刷新保留改选，修改模板重新预选',
     await waitFor(() => el('connection-menu').querySelector('button'));
     el('connection-menu').querySelector('button').click();
     await waitFor(() => !el('strict-match').disabled);
+    const templateInput = el('database-template');
+    assert.equal(templateInput.disabled, true);
+    assert.equal(templateInput.closest('[hidden]'), null);
     el('strict-match').checked = true;
     el('strict-match').dispatchEvent(new window.Event('change'));
+    assert.equal(templateInput.disabled, false);
+    assert.equal(templateInput.closest('[hidden]'), null);
     el('link-folder').click();
     await waitFor(() => selectedLabel()?.includes('users（待建库）') && !el('refresh-source').disabled);
     selection().value = 'other';

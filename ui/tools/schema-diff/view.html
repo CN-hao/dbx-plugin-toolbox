@@ -77,27 +77,23 @@
       <button id="close-settings" class="icon-button" type="button" title="关闭" aria-label="关闭设置" autofocus>{{icon:x}}</button>
     </header>
     <div class="settings-body">
-      <section class="settings-section" aria-labelledby="database-settings-title">
-        <h3 id="database-settings-title">库名匹配</h3>
+      <div class="settings-group">
         <label class="setting-toggle" for="strict-match">
-          <span><strong id="strict-match-label">按库名模板预选</strong><span id="database-template-hint" class="field-hint">开启后按模板匹配数据库，找不到时生成建库 SQL，仍可手动改选。关闭时按 SQL 文件名匹配。</span></span>
+          <span><strong id="strict-match-label">按库名模板预选</strong><span id="database-template-hint" class="field-hint">按模板匹配库名，未匹配时生成建库 SQL。</span></span>
           <input id="strict-match" type="checkbox" role="switch" aria-labelledby="strict-match-label" aria-describedby="database-template-hint" disabled>
         </label>
-        <div id="strict-match-options" class="settings-options" hidden>
-          <div class="field-label"><label for="database-template" title="{fileName} 替换为小写 SQL 文件名，不含 .sql；不含占位符时使用固定库名。">库名模板</label></div>
-          <input id="database-template" class="text-input" type="text" value="{fileName}" placeholder="{fileName}" autocomplete="off" spellcheck="false" disabled>
-          <p id="database-template-preview" class="field-hint"></p>
-          <p id="database-template-error" class="mapping-error" role="status" hidden></p>
+        <div class="settings-template">
+          <label for="database-template" title="{fileName} 替换为小写 SQL 文件名，不含 .sql；不含占位符时使用固定库名。">库名模板</label>
+          <input id="database-template" class="text-input" type="text" value="{fileName}" placeholder="{fileName}" aria-describedby="database-template-status" autocomplete="off" spellcheck="false" disabled>
+          <p id="database-template-status" class="field-hint" role="status"></p>
         </div>
-      </section>
-      <section class="settings-section" aria-labelledby="sql-settings-title">
-        <h3 id="sql-settings-title">变更 SQL</h3>
+      </div>
+      <div class="settings-group">
         <label class="setting-toggle" for="enable-drops">
-          <span><strong id="enable-drops-label">生成可执行的删表和删字段 SQL</strong><span id="drop-settings-hint" class="field-hint">关闭时删除语句保留为注释。开启后生成 DROP TABLE 和 DROP COLUMN。</span></span>
-          <input id="enable-drops" type="checkbox" role="switch" aria-labelledby="enable-drops-label" aria-describedby="drop-settings-hint drop-settings-warning" disabled>
+          <span><strong id="enable-drops-label">生成可执行的删表和删字段 SQL</strong><span id="drop-settings-hint" class="field-hint">关闭时保留注释。手动执行删除语句会永久删除数据。</span></span>
+          <input id="enable-drops" type="checkbox" role="switch" aria-labelledby="enable-drops-label" aria-describedby="drop-settings-hint" disabled>
         </label>
-        <p id="drop-settings-warning" class="settings-warning">{{icon:triangle-alert}}<span>手动执行这些语句会永久删除表、字段及其中的数据。</span></p>
-      </section>
+      </div>
     </div>
     <footer class="settings-actions"><span class="field-hint">设置按工作区自动保存</span><button id="done-settings" class="btn btn-primary" type="button">完成</button></footer>
   </dialog>
