@@ -29,7 +29,7 @@ func (box *toolbox) Handle(context dbxpluginsdk.RequestContext, method string, p
 
 func main() {
 	box := &toolbox{tools: []toolRoute{{prefixes: []string{"schema/", "source/", "workspace/"}, handler: &schemadiff.Handler{}}}}
-	server := dbxpluginsdk.NewServer(dbxpluginsdk.Metadata{ID: "io.github.cn-hao.db-sidekit", Version: "0.9.20", Capabilities: []string{}}, box)
+	server := dbxpluginsdk.NewServer(dbxpluginsdk.Metadata{ID: "io.github.cn-hao.db-sidekit", Version: "0.9.21", Capabilities: []string{}}, box)
 	if err := server.Serve(); err != nil {
 		log.Fatal(err)
 	}

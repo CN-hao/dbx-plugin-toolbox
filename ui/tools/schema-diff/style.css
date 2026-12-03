@@ -158,15 +158,12 @@ pre code { font: inherit; }
 .settings-dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border-radius: 12px; font-weight: 400; }
 .settings-heading, .settings-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; }
 .settings-heading { border-bottom: 1px solid var(--color-border, #dce1e5); }
-.settings-actions { border-top: 1px solid var(--color-border, #dce1e5); }
+.settings-actions { justify-content: flex-end; border-top: 1px solid var(--color-border, #dce1e5); }
 .settings-heading h2 { font-size: 18px; font-weight: inherit; line-height: 1.4; }
-.settings-heading > div { min-width: 0; overflow-wrap: anywhere; }
 .settings-heading .icon-button { flex: none; }
 .settings-body { padding: 0 24px; }
 .settings-group { padding: 16px 0; }
 .settings-group + .settings-group { border-top: 1px solid var(--color-border, #dce1e5); }
-.settings-dialog .field-hint { display: block; margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
-.settings-actions .field-hint { margin: 0; }
 .settings-actions .btn { min-height: 34px; padding: 0 16px; font-size: 13px; font-weight: inherit; }
 .setting-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; font-size: 14px; cursor: pointer; }
 .setting-toggle input { appearance: none; flex: none; width: 34px; height: 20px; margin: 0; padding: 3px; border-radius: 999px; background: var(--color-muted-foreground, #697481); cursor: pointer; }
@@ -176,7 +173,8 @@ pre code { font: inherit; }
 .setting-toggle input:disabled { opacity: .45; cursor: not-allowed; }
 .settings-template { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; margin-top: 12px; font-size: 13px; }
 .settings-template .text-input { height: 36px; }
-.settings-template .field-hint { grid-column: 1 / -1; height: 3em; margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.settings-template .field-hint { grid-column: 1 / -1; margin: 0; }
+.settings-template .field-hint:empty { display: none; }
 .settings-template input[aria-invalid="true"] { border-color: var(--color-destructive, #c44848); }
 .settings-template input[aria-invalid="true"] + .field-hint { color: var(--color-destructive, #c44848); }
 [hidden] { display: none !important; }

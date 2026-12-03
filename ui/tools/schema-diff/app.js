@@ -666,26 +666,21 @@ function mountSchemaDiff() {
     return '';
   }
   function renderSettings() {
-    const connection = el('connection');
-    el('settings-connection').textContent = connection.options[connection.selectedIndex]?.textContent || '';
     el('strict-match').checked = settings.strictMatch;
     el('enable-drops').checked = settings.enableDrops;
     const templateInput = el('database-template'), templateStatus = el('database-template-status');
     templateInput.value = settings.template;
-    let message = '开启后可编辑。{fileName} 代表 SQL 文件名。', invalid = false;
+    let message = '';
     if (settings.strictMatch) {
       const path = file?.name || folderFiles?.[0]?.path || 'example.sql';
       try {
-        const name = databaseFromTemplate(settings.template, path);
-        message = `${path.split('/').pop()} → ${name}`;
+        databaseFromTemplate(settings.template, path);
       } catch (error) {
         message = error.message;
-        invalid = true;
       }
     }
-    templateInput.setAttribute('aria-invalid', String(invalid));
+    templateInput.setAttribute('aria-invalid', String(Boolean(message)));
     templateStatus.textContent = message;
-    templateStatus.title = message;
   }
   function resolveMapping(path, explicitDatabase) {
     const mapping = { database: '', autoCreate: false, mappingError: '', savedMissing: '', templateMapping: null };

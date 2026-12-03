@@ -73,29 +73,29 @@
   </dialog>
   <dialog id="settings-dialog" class="connection-dialog settings-dialog" aria-labelledby="settings-title">
     <header class="settings-heading">
-      <div><h2 id="settings-title">工作区设置</h2><p id="settings-connection" class="field-hint"></p></div>
+      <h2 id="settings-title">工作区设置</h2>
       <button id="close-settings" class="icon-button" type="button" title="关闭" aria-label="关闭设置" autofocus>{{icon:x}}</button>
     </header>
     <div class="settings-body">
       <div class="settings-group">
         <label class="setting-toggle" for="strict-match">
-          <span><span id="strict-match-label">按库名模板预选</span><span id="database-template-hint" class="field-hint">按模板匹配库名，未匹配时生成建库 SQL。</span></span>
-          <input id="strict-match" type="checkbox" role="switch" aria-labelledby="strict-match-label" aria-describedby="database-template-hint" disabled>
+          <span id="strict-match-label">按库名模板预选</span>
+          <input id="strict-match" type="checkbox" role="switch" aria-labelledby="strict-match-label" disabled>
         </label>
         <div class="settings-template">
-          <label for="database-template" title="{fileName} 替换为小写 SQL 文件名，不含 .sql；不含占位符时使用固定库名。">库名模板</label>
+          <label for="database-template">库名模板</label>
           <input id="database-template" class="text-input" type="text" value="{fileName}" placeholder="{fileName}" aria-describedby="database-template-status" autocomplete="off" spellcheck="false" disabled>
           <p id="database-template-status" class="field-hint" role="status"></p>
         </div>
       </div>
       <div class="settings-group">
         <label class="setting-toggle" for="enable-drops">
-          <span><span id="enable-drops-label">生成可执行的删除 SQL</span><span id="drop-settings-hint" class="field-hint">包含删表、删字段和删索引等操作。关闭时这些语句保留为注释。执行删表或删字段会永久删除数据。</span></span>
-          <input id="enable-drops" type="checkbox" role="switch" aria-labelledby="enable-drops-label" aria-describedby="drop-settings-hint" disabled>
+          <span id="enable-drops-label">生成可执行的删除 SQL</span>
+          <input id="enable-drops" type="checkbox" role="switch" aria-labelledby="enable-drops-label" disabled>
         </label>
       </div>
     </div>
-    <footer class="settings-actions"><span class="field-hint">设置按工作区自动保存</span><button id="done-settings" class="btn btn-primary" type="button">完成</button></footer>
+    <footer class="settings-actions"><button id="done-settings" class="btn btn-primary" type="button">完成</button></footer>
   </dialog>
   <template id="remove-icon">{{icon:trash-2}}</template>
   <template id="choice-chevron">{{icon:chevron-down}}</template>
