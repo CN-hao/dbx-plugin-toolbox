@@ -18,6 +18,7 @@ var tableCharset = regexp.MustCompile(`(?im)^(\s*\)\s*ENGINE\s*=\s*\w+\s+)CHARAC
 
 // sqldef quotes MySQL identifiers and emits one action per ALTER TABLE with BulkAlter off.
 var dropColumnDDL = regexp.MustCompile("^ALTER TABLE `(?:[^`]|``)+` DROP COLUMN `(?:[^`]|``)+`$")
+var dropTableDDL = regexp.MustCompile("^DROP TABLE `(?:[^`]|``)+`$")
 
 type diffRequest struct {
 	Database            string `json:"database"`
@@ -25,6 +26,7 @@ type diffRequest struct {
 	CurrentSQL          string `json:"currentSql"`
 	LowerCaseTableNames int    `json:"lowerCaseTableNames"`
 	EnableDropColumn    bool   `json:"enableDropColumn"`
+	EnableDrops         bool   `json:"enableDrops"`
 }
 
 type diffResponse struct {
@@ -111,10 +113,10 @@ func compareSchema(request diffRequest) (diffResponse, error) {
 	output.WriteString(strings.ReplaceAll(request.Database, "`", "``"))
 	output.WriteString("`;\n\n")
 	for _, ddl := range ddls {
-		if request.EnableDropColumn {
+		if request.EnableDrops || request.EnableDropColumn {
 			if code, ok := strings.CutPrefix(ddl, "-- Skipped: "); ok {
 				code = strings.ReplaceAll(code, "\n-- ", "\n")
-				if dropColumnDDL.MatchString(code) {
+				if dropColumnDDL.MatchString(code) || (request.EnableDrops && dropTableDDL.MatchString(code)) {
 					ddl = code
 				}
 			}
